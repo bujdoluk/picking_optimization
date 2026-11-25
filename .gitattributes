@@ -1,0 +1,4 @@
+* text=auto eol=crlf
+
+# Shell scripts must keep LF or they fail inside Linux containers / CI runners.
+*.sh text eol=lf
