@@ -2,11 +2,13 @@ import { z } from 'zod';
 import { CONSTANTS } from '../../shared/constants.js';
 import { API_MESSAGES } from '../../shared/messages.js';
 
+const CoordinateSchema = z.number().min(-CONSTANTS.MAX_COORDINATE).max(CONSTANTS.MAX_COORDINATE);
+
 const PointSchema = z
   .strictObject({
-    x: z.number(),
-    y: z.number(),
-    z: z.number().meta({ description: 'Vertical axis — floor level (e.g. 0, 100, 200)' }),
+    x: CoordinateSchema,
+    y: CoordinateSchema,
+    z: CoordinateSchema.meta({ description: 'Vertical axis — floor level (e.g. 0, 100, 200)' }),
   })
   .meta({ id: 'Point3D' });
 

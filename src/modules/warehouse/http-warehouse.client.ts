@@ -62,9 +62,7 @@ export class HttpWarehouseClient implements WarehouseClient {
         signal: AbortSignal.timeout(CONSTANTS.WAREHOUSE_TIMEOUT_MS),
       });
     } catch (err) {
-      if (err instanceof DOMException && err.name === 'TimeoutError') {
-        throw new WarehouseLookupError('timeout', ERROR_MESSAGES.warehouseTimedOut(CONSTANTS.WAREHOUSE_TIMEOUT_MS), { cause: err });
-      }
+      if (isTimeout(err)) throw timeoutError(err);
       throw new WarehouseLookupError('network', ERROR_MESSAGES.warehouseUnreachable, { cause: err });
     }
   }
@@ -84,6 +82,7 @@ async function parsePositions(response: Response): Promise<readonly ProductPosit
   try {
     payload = await response.json();
   } catch (err) {
+    if (isTimeout(err)) throw timeoutError(err);
     throw new WarehouseLookupError('invalid_response', ERROR_MESSAGES.warehouseInvalidJson, { cause: err });
   }
 
@@ -94,6 +93,14 @@ async function parsePositions(response: Response): Promise<readonly ProductPosit
     });
   }
   return parsed.data;
+}
+
+function isTimeout(err: unknown): boolean {
+  return err instanceof DOMException && err.name === 'TimeoutError';
+}
+
+function timeoutError(cause: unknown): WarehouseLookupError {
+  return new WarehouseLookupError('timeout', ERROR_MESSAGES.warehouseTimedOut(CONSTANTS.WAREHOUSE_TIMEOUT_MS), { cause });
 }
 
 function isRetryable(err: unknown): err is WarehouseLookupError {

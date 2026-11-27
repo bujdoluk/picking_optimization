@@ -1,12 +1,14 @@
 import { z } from 'zod';
 import { CONSTANTS } from '../../shared/constants.js';
 
+const CoordinateSchema = z.number().min(-CONSTANTS.MAX_COORDINATE).max(CONSTANTS.MAX_COORDINATE);
+
 export const ProductPositionSchema = z.object({
   positionId: z.string().min(1),
   productId: z.string().min(1),
-  x: z.number(),
-  y: z.number(),
-  z: z.number(),
+  x: CoordinateSchema,
+  y: CoordinateSchema,
+  z: CoordinateSchema,
   quantity: z.number().int().min(0),
 });
 

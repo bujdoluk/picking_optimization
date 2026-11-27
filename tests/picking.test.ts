@@ -67,7 +67,7 @@ describe('POST /picking/optimize', () => {
   });
 });
 
-describe('warehouse rate limiting', () => {
+describe('HTTP warehouse client', () => {
   const rateLimited = () => new Response('{"message":"Too Many Requests"}', {
     status: 429,
     headers: { 'retry-after': '0' },
@@ -119,5 +119,27 @@ describe('warehouse rate limiting', () => {
     await optimize(httpWarehouse(), products).expect(200);
 
     expect(maxInFlight).toBe(CONSTANTS.WAREHOUSE_CONCURRENCY);
+  });
+
+  it('returns 504 when the response body times out while it is being read', async () => {
+    const slowBody = new ReadableStream({
+      start: (controller) => {
+        controller.error(new DOMException('The operation timed out', 'TimeoutError'));
+      },
+    });
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(slowBody, { status: 200 })));
+
+    const res = await optimize(httpWarehouse(), ['product-1']).expect(504);
+
+    expect(ErrorResponseSchema.parse(res.body).error.code).toBe('WAREHOUSE_TIMEOUT');
+  });
+
+  it('returns 502 when the warehouse returns a coordinate beyond the limit', async () => {
+    const farAway = position('product-1', 'a', { x: CONSTANTS.MAX_COORDINATE + 1, y: 0, z: 0 });
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(Response.json([farAway])));
+
+    const res = await optimize(httpWarehouse(), ['product-1']).expect(502);
+
+    expect(ErrorResponseSchema.parse(res.body).error.code).toBe('WAREHOUSE_UNAVAILABLE');
   });
 });
