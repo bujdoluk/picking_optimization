@@ -21,15 +21,13 @@ export interface AppDependencies {
 export function createApp({ pickingService, config, logger }: AppDependencies): Express {
   const app = express();
 
-  app.disable('x-powered-by');
-
   app.use(createRequestLogger(logger));
   app.use(helmet());
   app.use(cors({ origin: config.CORS_ORIGINS }));
   app.use(express.json({ limit: CONSTANTS.BODY_LIMIT }));
 
   app.use(healthRouter);
-  app.use(createPickingRouter({ service: pickingService, maxProducts: CONSTANTS.MAX_PRODUCTS_PER_ORDER }));
+  app.use(createPickingRouter(pickingService));
   app.use(createDocsRouter());
   app.use(express.static(resolve(CONSTANTS.PUBLIC_DIR)));
 

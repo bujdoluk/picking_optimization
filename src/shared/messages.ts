@@ -16,7 +16,6 @@ export const API_MESSAGES = Object.freeze({
 export const ERROR_MESSAGES = Object.freeze({
   invalidEnvironment: (details: string) => `Invalid environment configuration:\n${details}`,
   warehouseApiKeyRequired: 'WAREHOUSE_API_KEY is required',
-  invalidConcurrencyLimit: (limit: number) => `Concurrency limit must be a positive integer, got ${String(limit)}`,
   noCandidateLocations: (productId: string) => `Product ${productId} has no candidate locations`,
   warehouseTimedOut: (timeoutMs: number) => `Warehouse API timed out after ${String(timeoutMs)} ms`,
   warehouseUnreachable: 'Warehouse API is unreachable',

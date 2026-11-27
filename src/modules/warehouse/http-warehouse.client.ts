@@ -1,5 +1,6 @@
+import { setTimeout as sleep } from 'node:timers/promises';
 import type { Logger } from 'pino';
-import { sleep } from '../../shared/concurrency.js';
+import { createLimiter } from '../../shared/concurrency.js';
 import { CONSTANTS } from '../../shared/constants.js';
 import { ERROR_MESSAGES, LOG_MESSAGES } from '../../shared/messages.js';
 import {
@@ -12,14 +13,13 @@ import {
 export interface HttpWarehouseClientOptions {
   baseUrl: string;
   apiKey: string;
-  timeoutMs: number;
-  maxRetries: number;
   logger: Logger;
 }
 
 export class HttpWarehouseClient implements WarehouseClient {
   private readonly baseUrl: string;
   private readonly options: HttpWarehouseClientOptions;
+  private readonly limit = createLimiter(CONSTANTS.WAREHOUSE_CONCURRENCY);
 
   constructor(options: HttpWarehouseClientOptions) {
     this.options = options;
@@ -27,15 +27,19 @@ export class HttpWarehouseClient implements WarehouseClient {
   }
 
   async getProductPositions(productId: string): Promise<readonly ProductPosition[]> {
-    for (let attempt = 0; attempt < this.options.maxRetries; attempt++) {
+    for (let attempt = 0; attempt < CONSTANTS.WAREHOUSE_MAX_RETRIES; attempt++) {
       try {
-        return await this.fetchPositions(productId);
+        return await this.fetchPositionsWhenFree(productId);
       } catch (err) {
         if (!isRetryable(err)) throw err;
         await this.waitBeforeRetry(productId, attempt, err);
       }
     }
-    return this.fetchPositions(productId);
+    return this.fetchPositionsWhenFree(productId);
+  }
+
+  private fetchPositionsWhenFree(productId: string): Promise<readonly ProductPosition[]> {
+    return this.limit(() => this.fetchPositions(productId));
   }
 
   private async fetchPositions(productId: string): Promise<readonly ProductPosition[]> {
@@ -44,6 +48,7 @@ export class HttpWarehouseClient implements WarehouseClient {
     if (!response.ok) {
       throw new WarehouseLookupError('http', ERROR_MESSAGES.warehouseHttpError(response.status), {
         status: response.status,
+        retryAfterMs: parseRetryAfter(response.headers.get('retry-after')),
       });
     }
     return parsePositions(response);
@@ -54,18 +59,18 @@ export class HttpWarehouseClient implements WarehouseClient {
     try {
       return await fetch(url, {
         headers: { 'x-api-key': this.options.apiKey, 'accept': 'application/json' },
-        signal: AbortSignal.timeout(this.options.timeoutMs),
+        signal: AbortSignal.timeout(CONSTANTS.WAREHOUSE_TIMEOUT_MS),
       });
     } catch (err) {
       if (err instanceof DOMException && err.name === 'TimeoutError') {
-        throw new WarehouseLookupError('timeout', ERROR_MESSAGES.warehouseTimedOut(this.options.timeoutMs), { cause: err });
+        throw new WarehouseLookupError('timeout', ERROR_MESSAGES.warehouseTimedOut(CONSTANTS.WAREHOUSE_TIMEOUT_MS), { cause: err });
       }
       throw new WarehouseLookupError('network', ERROR_MESSAGES.warehouseUnreachable, { cause: err });
     }
   }
 
   private async waitBeforeRetry(productId: string, attempt: number, err: WarehouseLookupError): Promise<void> {
-    const delay = backoffDelay(attempt);
+    const delay = Math.min(err.retryAfterMs ?? backoffDelay(attempt), CONSTANTS.WAREHOUSE_RETRY_MAX_DELAY_MS);
     this.options.logger.warn(
       { productId, attempt: attempt + 1, delayMs: Math.round(delay), err: err.message },
       LOG_MESSAGES.warehouseLookupRetrying,
@@ -93,6 +98,14 @@ async function parsePositions(response: Response): Promise<readonly ProductPosit
 
 function isRetryable(err: unknown): err is WarehouseLookupError {
   return err instanceof WarehouseLookupError && err.retryable;
+}
+
+function parseRetryAfter(header: string | null): number | undefined {
+  if (header === null || header.trim() === '') return undefined;
+  const seconds = Number(header);
+  if (Number.isFinite(seconds)) return Math.max(0, seconds * CONSTANTS.WAREHOUSE_MS_PER_SECOND);
+  const date = Date.parse(header);
+  return Number.isNaN(date) ? undefined : Math.max(0, date - Date.now());
 }
 
 function backoffDelay(attempt: number): number {

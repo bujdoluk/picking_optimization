@@ -1,12 +1,14 @@
 import request from 'supertest';
-import { describe, expect, it } from 'vitest';
-import { WarehouseLookupError } from '../src/modules/warehouse/warehouse.types.js';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { HttpWarehouseClient } from '../src/modules/warehouse/http-warehouse.client.js';
+import { WarehouseLookupError, type WarehouseClient } from '../src/modules/warehouse/warehouse.types.js';
+import { CONSTANTS } from '../src/shared/constants.js';
 import { ErrorResponseSchema } from '../src/shared/errors.js';
-import { createTestApp, position, StubWarehouseClient } from './helpers.js';
+import { createTestApp, position, silentLogger, StubWarehouseClient } from './helpers.js';
 
 const origin = { x: 0, y: 0, z: 0 };
 
-function optimize(warehouse: StubWarehouseClient, products: string[]) {
+function optimize(warehouse: WarehouseClient, products: string[]) {
   return request(createTestApp({ warehouse }))
     .post('/picking/optimize')
     .send({ products, startingPosition: origin });
@@ -62,5 +64,60 @@ describe('POST /picking/optimize', () => {
     const res = await optimize(warehouse, ['product-1', 'product-2']).expect(504);
 
     expect(ErrorResponseSchema.parse(res.body).error.code).toBe('WAREHOUSE_TIMEOUT');
+  });
+});
+
+describe('warehouse rate limiting', () => {
+  const rateLimited = () => new Response('{"message":"Too Many Requests"}', {
+    status: 429,
+    headers: { 'retry-after': '0' },
+  });
+  const positions = () => Response.json([position('product-1', 'a', { x: 3, y: 4, z: 0 })]);
+  const httpWarehouse = () => new HttpWarehouseClient({
+    baseUrl: 'http://warehouse.test',
+    apiKey: 'key',
+    logger: silentLogger,
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('retries a lookup the warehouse rate-limited with 429', async () => {
+    const fetchMock = vi.fn().mockResolvedValueOnce(rateLimited()).mockResolvedValueOnce(positions());
+    vi.stubGlobal('fetch', fetchMock);
+
+    const res = await optimize(httpWarehouse(), ['product-1']).expect(200);
+
+    expect(res.body).toStrictEqual({ distance: 5, pickingOrder: [{ productId: 'product-1', positionId: 'a' }] });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it('returns 502 when the warehouse keeps responding with 429', async () => {
+    const fetchMock = vi.fn().mockImplementation(() => Promise.resolve(rateLimited()));
+    vi.stubGlobal('fetch', fetchMock);
+
+    const res = await optimize(httpWarehouse(), ['product-1']).expect(502);
+
+    expect(ErrorResponseSchema.parse(res.body).error.code).toBe('WAREHOUSE_UNAVAILABLE');
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+  });
+
+  it('keeps at most WAREHOUSE_CONCURRENCY lookups in flight', async () => {
+    let inFlight = 0;
+    let maxInFlight = 0;
+    vi.stubGlobal('fetch', vi.fn().mockImplementation(async (url: string) => {
+      inFlight++;
+      maxInFlight = Math.max(maxInFlight, inFlight);
+      await new Promise((resolve) => setTimeout(resolve, 5));
+      inFlight--;
+      const productId = decodeURIComponent(url.split('/').at(-2) ?? '');
+      return Response.json([position(productId, `position-${productId}`, { x: 1, y: 0, z: 0 })]);
+    }));
+    const products = Array.from({ length: 30 }, (_, i) => `product-${String(i)}`);
+
+    await optimize(httpWarehouse(), products).expect(200);
+
+    expect(maxInFlight).toBe(CONSTANTS.WAREHOUSE_CONCURRENCY);
   });
 });

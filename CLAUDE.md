@@ -23,7 +23,7 @@ After every change run `npm run lint`, `npm run typecheck` and `npm test`.
   warehouse lookup returns 502/504 and takes precedence over 422.
 - A request must finish within about 1 s. The exact solver runs only within `CONSTANTS.OPTIMIZER_EXACT_WORK_BUDGET`,
   the heuristic otherwise. Measure timings and route lengths after any change in `src/modules/picking/optimizer/`.
-- No comments in code.
+- No comments in code, except doc comments in `src/modules/picking/optimizer/` (see CONTRIBUTING).
 - Fixed values go into the flat `CONSTANTS` object in `src/shared/constants.ts`, with an area prefix such as
   `HTTP_STATUS_` or `WAREHOUSE_`. Texts go into `src/shared/messages.ts`.
 - Only values that differ per deployment are env vars: `src/config/env.ts`, `.env.example` with a one-line comment

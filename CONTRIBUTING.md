@@ -38,13 +38,15 @@ Commit messages follow [Conventional Commits](https://www.conventionalcommits.or
 
 ### No comments; names explain the code
 
-The code has no comments. Instead:
+The code has no comments, with one exception (below). Instead:
 
 - Name functions after what they do (`toPickTasks`, `switchToCloserPositions`, `forceExitAfterTimeout`) and extract a
   helper when a block needs explaining.
 - Put the *why* behind a design into `docs/` or the README.
-- Lint and TypeScript directives (`eslint-disable`, `@ts-expect-error`) are the only allowed comments, and should be
-  rare.
+- Lint and TypeScript directives (`eslint-disable`, `@ts-expect-error`) are allowed, and should be rare.
+- **Exception: the optimizer** (`src/modules/picking/optimizer/`). Algorithms cannot be explained by names alone, so
+  each file starts with a doc comment (idea and complexity, 3–5 lines) and exported functions and methods have a
+  one-line doc comment. No line-by-line comments there either.
 
 ### Constants and messages
 
@@ -71,7 +73,8 @@ The code has no comments. Instead:
   search).
 - Concrete implementations are created only in `src/container.ts`; other code depends on interfaces such as
   `WarehouseClient`.
-- Configuration is passed in (`Env`, `logger`) rather than imported deep inside modules.
+- Deployment configuration (`Env`) and the logger are passed in from `src/container.ts`; fixed values are read from
+  `CONSTANTS` where they are used.
 
 ### Types and validation
 

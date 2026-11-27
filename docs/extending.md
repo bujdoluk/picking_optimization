@@ -4,8 +4,8 @@ Where to make the most likely changes. After any change run `npm run lint`, `npm
 
 | Change | Where |
 | --- | --- |
-| Different distance model (aisles, stairs, elevators) | Write the function in `optimizer/geometry.ts` and use it in `buildGraph` (`optimizer/graph.ts`). The solvers only read precomputed distances, so they do not change. |
-| Route ends somewhere (return to start, packing station) | Add the end point to the request schema, store a distance to it per position in `graph.ts`, and return it from `distanceBetween` when `to === NO_POSITION`. |
+| Different distance model (aisles, stairs, elevators) | Change `calculateDistance` in `optimizer/geometry.ts`. The `WarehouseGraph` constructor (`optimizer/graph.ts`) precomputes all distances with it, and the solvers only read them, so they do not change. |
+| Route ends somewhere (return to start, packing station) | Add the end point to the request schema, store a distance to it per candidate in `WarehouseGraph` (`graph.ts`), and return it from `distance` when `to === NO_CANDIDATE`. |
 | Optimizer limits and effort | `CONSTANTS` in `src/shared/constants.ts`: `OPTIMIZER_EXACT_WORK_BUDGET` and `OPTIMIZER_MAX_EXACT_PRODUCTS` (when the exact solver is used), `OPTIMIZER_HEURISTIC_STARTS` (heuristic quality vs. time). |
 | Another source of product positions | Implement `WarehouseClient` (`src/modules/warehouse/warehouse.types.ts`) and wire it in `src/container.ts`. |
 | New configuration value | `envSchema` in `src/config/env.ts`, `.env.example` and the README table. Docker passes `.env` to the API automatically (`env_file`). |

@@ -1,13 +1,13 @@
 import { createServer } from 'node:http';
 import { createApp } from './app.js';
 import { env } from './config/env.js';
-import { createContainer } from './container.js';
+import { createPickingService } from './container.js';
 import { CONSTANTS } from './shared/constants.js';
 import { logger } from './shared/logger.js';
 import { LOG_MESSAGES } from './shared/messages.js';
 
-const container = createContainer(env, logger);
-const app = createApp({ pickingService: container.pickingService, config: env, logger });
+const pickingService = createPickingService(env, logger);
+const app = createApp({ pickingService, config: env, logger });
 const server = createServer(app);
 
 server.on('error', (err) => {

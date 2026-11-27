@@ -20,7 +20,7 @@ sequenceDiagram
     M->>R: request
     R->>R: validate body with zod (400 on failure)
     R->>S: optimize(order)
-    par one lookup per product, max 10 at a time
+    par one lookup per product, max 20 at a time across all requests
         S->>W: getProductPositions(productId)
         W->>K: get(productId)
         alt cache hit

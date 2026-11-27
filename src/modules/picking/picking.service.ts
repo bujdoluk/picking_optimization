@@ -1,5 +1,4 @@
 import type { Logger } from 'pino';
-import { mapWithConcurrency } from '../../shared/concurrency.js';
 import { CONSTANTS } from '../../shared/constants.js';
 import { AppError } from '../../shared/errors.js';
 import { API_MESSAGES, LOG_MESSAGES } from '../../shared/messages.js';
@@ -10,7 +9,6 @@ import { optimizePickingRoute, type PickTask } from './optimizer/index.js';
 export interface PickingServiceOptions {
   warehouse: WarehouseClient;
   logger: Logger;
-  concurrency: number;
 }
 
 type Lookup =
@@ -45,14 +43,14 @@ export class PickingService {
   }
 
   private lookupPositions(productIds: readonly string[]): Promise<Lookup[]> {
-    return mapWithConcurrency(productIds, this.options.concurrency, async (productId): Promise<Lookup> => {
+    return Promise.all(productIds.map(async (productId): Promise<Lookup> => {
       try {
         return { productId, ok: true, positions: await this.options.warehouse.getProductPositions(productId) };
       } catch (error) {
         this.options.logger.warn({ productId, err: error }, LOG_MESSAGES.warehouseLookupFailed);
         return { productId, ok: false, error };
       }
-    });
+    }));
   }
 }
 

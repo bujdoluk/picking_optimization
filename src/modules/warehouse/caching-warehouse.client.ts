@@ -1,4 +1,5 @@
 import { LRUCache } from 'lru-cache';
+import { CONSTANTS } from '../../shared/constants.js';
 import type { ProductPosition, WarehouseClient } from './warehouse.types.js';
 
 export class CachingWarehouseClient implements WarehouseClient {
@@ -6,9 +7,9 @@ export class CachingWarehouseClient implements WarehouseClient {
   private readonly cache: LRUCache<string, readonly ProductPosition[]> | undefined;
   private readonly inFlight = new Map<string, Promise<readonly ProductPosition[]>>();
 
-  constructor(inner: WarehouseClient, options: { ttlMs: number; maxEntries: number }) {
+  constructor(inner: WarehouseClient, ttlMs: number) {
     this.inner = inner;
-    this.cache = options.ttlMs > 0 ? new LRUCache({ max: options.maxEntries, ttl: options.ttlMs }) : undefined;
+    this.cache = ttlMs > 0 ? new LRUCache({ max: CONSTANTS.IN_MEMORY_CACHE_MAX_ENTRIES, ttl: ttlMs }) : undefined;
   }
 
   async getProductPositions(productId: string): Promise<readonly ProductPosition[]> {

@@ -22,29 +22,27 @@ function findDuplicates(ids: readonly string[]): string[] {
   return [...duplicates];
 }
 
-export function createOptimizePickingRequestSchema(maxProducts: number) {
-  return z
-    .strictObject({
-      products: z
-        .array(ProductIdSchema)
-        .min(1)
-        .max(maxProducts)
-        .superRefine((products, ctx) => {
-          const duplicates = findDuplicates(products);
-          if (duplicates.length > 0) {
-            ctx.addIssue({
-              code: 'custom',
-              message: API_MESSAGES.duplicateProductIds(duplicates),
-            });
-          }
-        })
-        .meta({ description: 'Product IDs to pick, each at most once', example: ['product-1', 'product-2'] }),
-      startingPosition: PointSchema.meta({ description: 'Where the worker starts' }),
-    })
-    .meta({ id: 'OptimizePickingRequest' });
-}
+export const OptimizePickingRequestSchema = z
+  .strictObject({
+    products: z
+      .array(ProductIdSchema)
+      .min(1)
+      .max(CONSTANTS.MAX_PRODUCTS_PER_ORDER)
+      .superRefine((products, ctx) => {
+        const duplicates = findDuplicates(products);
+        if (duplicates.length > 0) {
+          ctx.addIssue({
+            code: 'custom',
+            message: API_MESSAGES.duplicateProductIds(duplicates),
+          });
+        }
+      })
+      .meta({ description: 'Product IDs to pick, each at most once', example: ['product-1', 'product-2'] }),
+    startingPosition: PointSchema.meta({ description: 'Where the worker starts' }),
+  })
+  .meta({ id: 'OptimizePickingRequest' });
 
-export type OptimizePickingRequest = z.infer<ReturnType<typeof createOptimizePickingRequestSchema>>;
+export type OptimizePickingRequest = z.infer<typeof OptimizePickingRequestSchema>;
 
 export const OptimizePickingResponseSchema = z
   .object({

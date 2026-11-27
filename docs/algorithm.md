@@ -39,30 +39,6 @@ products ≤ 20, otherwise the heuristic. This keeps every request under about 1
 
 n = products in the order, P = candidate positions in total.
 
-Measured on random warehouse-shaped orders (1–4 positions per product, 3 floors), average time per order:
-
-| Products | Positions | Exact | Heuristic | Heuristic longer than exact | Service uses |
-| ---: | ---: | ---: | ---: | :--- | :--- |
-| 1 | 2 | < 0.01 ms | 0.01 ms | 0 of 30 orders | exact |
-| 2 | 5 | 0.01 ms | 0.04 ms | 0 of 30 | exact |
-| 3 | 7 | 0.01 ms | 0.11 ms | 0 of 30 | exact |
-| 4 | 10 | 0.01 ms | 0.23 ms | 0 of 30 | exact |
-| 5 | 13 | 0.03 ms | 0.46 ms | 0 of 30 | exact |
-| 6 | 15 | 0.08 ms | 0.66 ms | 1 of 30 | exact |
-| 7 | 18 | 0.26 ms | 1.2 ms | 0 of 30 | exact |
-| 8 | 19 | 0.62 ms | 1.5 ms | 0 of 30 | exact |
-| 9 | 22 | 1.6 ms | 2.2 ms | 1 of 30 | exact |
-| 10 | 25 | 4.2 ms | 3.6 ms | 1 of 30 | exact |
-| 11 | 28 | 9.6 ms | 4.3 ms | 1 of 30 | exact |
-| 12 | 29 | 20 ms | 5.2 ms | 0 of 30 | exact |
-| 13 | 38 | 66 ms | 7.8 ms | 1 of 5 | exact |
-| 14 | 33 | 109 ms | 7.4 ms | 0 of 5 | exact |
-| 15 | 39 | 270 ms | 9.4 ms | 0 of 5 | exact |
-| 16 | 38 | 523 ms | 9.0 ms | 1 of 5 | exact or heuristic |
-| 20 | 49 | ~12 s (estimate) | 15 ms | – | heuristic |
-| 50 | 119 | impossible | 97 ms | – | heuristic |
-| 100 | 245 | impossible | 422 ms | – | heuristic |
-
 Up to 9 products the exact algorithm is both faster and optimal. From 10 products the heuristic is faster, but the
 exact algorithm is still used as long as it fits the time budget, because route length matters more than
 milliseconds.

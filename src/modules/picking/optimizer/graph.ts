@@ -10,76 +10,104 @@ export interface PickTask {
   locations: readonly CandidateLocation[];
 }
 
+/** Candidates in the order the worker visits them. */
 export type Route = number[];
 
-export const NO_POSITION = CONSTANTS.OPTIMIZER_NO_POSITION;
+/** Stands for the starting point before the first stop, and for "nothing" after the last stop. */
+export const NO_CANDIDATE = CONSTANTS.OPTIMIZER_NO_CANDIDATE;
 
-export interface WarehouseGraph {
-  productCount: number;
-  positionCount: number;
-  locations: CandidateLocation[];
-  productOfPosition: Int32Array;
-  positionsOfProduct: number[][];
-  distanceFromStart: Float64Array;
-  distanceMatrix: Float64Array;
-}
+/**
+ * The picking problem in a form the solvers can work with quickly.
+ *
+ * Every location of every product gets a number, a "candidate": the optimizer must choose exactly one
+ * candidate per product and an order to visit them. All distances between candidates are computed once
+ * here, so the solvers only look them up.
+ */
+export class WarehouseGraph {
+  readonly productCount: number;
+  readonly candidateCount: number;
+  private readonly productIds: readonly string[];
+  private readonly locations: readonly CandidateLocation[];
+  private readonly productOfCandidate: Int32Array;
+  private readonly candidatesOfProduct: readonly (readonly number[])[];
+  private readonly distancesFromStart: Float64Array;
+  private readonly distances: Float64Array;
 
-export function buildGraph(start: Point3D, tasks: readonly PickTask[]): WarehouseGraph {
-  const locations: CandidateLocation[] = [];
-  const productOfPosition: number[] = [];
-  const positionsOfProduct: number[][] = tasks.map(() => []);
+  constructor(start: Point3D, tasks: readonly PickTask[]) {
+    const locations: CandidateLocation[] = [];
+    const productOfCandidate: number[] = [];
+    const candidatesOfProduct = tasks.map((task, product) =>
+      task.locations.map((location) => {
+        productOfCandidate.push(product);
+        return locations.push(location) - 1;
+      }));
 
-  tasks.forEach((task, product) => {
-    for (const location of task.locations) {
-      positionsOfProduct[product]?.push(locations.length);
-      locations.push(location);
-      productOfPosition.push(product);
-    }
-  });
+    const candidateCount = locations.length;
+    const distancesFromStart = new Float64Array(candidateCount);
+    const distances = new Float64Array(candidateCount * candidateCount);
+    locations.forEach((from, fromIndex) => {
+      distancesFromStart[fromIndex] = calculateDistance(start, from);
+      locations.forEach((to, toIndex) => {
+        distances[fromIndex * candidateCount + toIndex] = calculateDistance(from, to);
+      });
+    });
 
-  const positionCount = locations.length;
-  const distanceFromStart = new Float64Array(positionCount);
-  const distanceMatrix = new Float64Array(positionCount * positionCount);
-
-  for (let from = 0; from < positionCount; from++) {
-    const origin = locations[from]!;
-    distanceFromStart[from] = calculateDistance(start, origin);
-    for (let to = 0; to < positionCount; to++) {
-      distanceMatrix[from * positionCount + to] = calculateDistance(origin, locations[to]!);
-    }
+    this.productCount = tasks.length;
+    this.candidateCount = candidateCount;
+    this.productIds = tasks.map((task) => task.productId);
+    this.locations = locations;
+    this.productOfCandidate = Int32Array.from(productOfCandidate);
+    this.candidatesOfProduct = candidatesOfProduct;
+    this.distancesFromStart = distancesFromStart;
+    this.distances = distances;
   }
 
-  return {
-    productCount: tasks.length,
-    positionCount,
-    locations,
-    productOfPosition: Int32Array.from(productOfPosition),
-    positionsOfProduct,
-    distanceFromStart,
-    distanceMatrix,
-  };
-}
-
-export function distanceBetween(graph: WarehouseGraph, from: number, to: number): number {
-  if (to === NO_POSITION) return 0;
-  if (from === NO_POSITION) return graph.distanceFromStart[to]!;
-  return graph.distanceMatrix[from * graph.positionCount + to]!;
-}
-
-export function routeLength(graph: WarehouseGraph, route: readonly number[]): number {
-  let length = 0;
-  let previous: number = NO_POSITION;
-  for (const position of route) {
-    length += distanceBetween(graph, previous, position);
-    previous = position;
+  /** Walking distance between two stops; `NO_CANDIDATE` as `from` means the start, as `to` the end of the route. */
+  distance(from: number, to: number): number {
+    if (to === NO_CANDIDATE) return 0;
+    if (from === NO_CANDIDATE) return this.distancesFromStart[to]!;
+    return this.distances[from * this.candidateCount + to]!;
   }
-  return length;
+
+  /** Distance between two real candidates, without the `NO_CANDIDATE` checks of `distance`; for hot loops. */
+  candidateDistance(from: number, to: number): number {
+    return this.distances[from * this.candidateCount + to]!;
+  }
+
+  distanceFromStart(candidate: number): number {
+    return this.distancesFromStart[candidate]!;
+  }
+
+  /** Index of the product (0 … productCount - 1) that this candidate stores. */
+  productOf(candidate: number): number {
+    return this.productOfCandidate[candidate]!;
+  }
+
+  productIdOf(candidate: number): string {
+    return this.productIds[this.productOf(candidate)]!;
+  }
+
+  locationOf(candidate: number): CandidateLocation {
+    return this.locations[candidate]!;
+  }
+
+  /** All candidates of the same product, including the candidate itself. */
+  alternativesFor(candidate: number): readonly number[] {
+    return this.candidatesOfProduct[this.productOf(candidate)]!;
+  }
+
+  routeLength(route: readonly number[]): number {
+    let length = 0;
+    let previous: number = NO_CANDIDATE;
+    for (const candidate of route) {
+      length += this.distance(previous, candidate);
+      previous = candidate;
+    }
+    return length;
+  }
 }
 
-export function positionAt(route: readonly number[], index: number): number {
-  return index < 0 || index >= route.length ? NO_POSITION : route[index]!;
-}
-
-export function alternativePositions(graph: WarehouseGraph, position: number): readonly number[] {
-  return graph.positionsOfProduct[graph.productOfPosition[position]!] ?? [];
+/** The candidate at `index`, or `NO_CANDIDATE` before the first and after the last stop. */
+export function candidateAt(route: readonly number[], index: number): number {
+  return index < 0 || index >= route.length ? NO_CANDIDATE : route[index]!;
 }

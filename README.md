@@ -75,14 +75,15 @@ NP-hard. The service uses two algorithms:
 - **Heuristic (multi-start local search)** for larger orders, up to 100 products in about 0.5 s. The route is
   near-optimal: in tests it matched the shortest route in about 98 % of orders.
 
-Details and measurements: [docs/algorithm.md](docs/algorithm.md).
+Details: [docs/algorithm.md](docs/algorithm.md).
 
 Assumptions:
 
 - Distance is the straight-line 3D distance between positions; the path ends at the last pick.
 - Each product is picked once, from a position with stock. Duplicate product IDs are rejected.
-- Positions are cached for 60 s. Warehouse calls time out after 5 s and are retried up to 2 times on network errors
-  and 5xx responses.
+- Positions are cached for 60 s. Warehouse calls time out after 5 s and are retried up to 2 times on network errors,
+  5xx and 429 (rate limited) responses, with exponential backoff or the `Retry-After` header, capped at 1 s.
+- At most 20 warehouse calls are in flight at once across all requests; the rest wait in a queue.
 - The service runs as one instance. A large order keeps it busy for up to about 1 s, and other requests wait.
 
 ## Configuration

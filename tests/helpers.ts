@@ -3,7 +3,6 @@ import { createApp } from '../src/app.js';
 import { env, type Env } from '../src/config/env.js';
 import { PickingService } from '../src/modules/picking/picking.service.js';
 import type { ProductPosition, WarehouseClient } from '../src/modules/warehouse/warehouse.types.js';
-import { CONSTANTS } from '../src/shared/constants.js';
 
 export const silentLogger = pino({ level: 'silent' });
 
@@ -35,7 +34,6 @@ export function createTestApp(options: { warehouse?: WarehouseClient; config?: P
   const config: Env = { ...env, ...options.config };
   const pickingService = new PickingService({
     warehouse: options.warehouse ?? new StubWarehouseClient(),
-    concurrency: CONSTANTS.WAREHOUSE_CONCURRENCY,
     logger: silentLogger,
   });
   return createApp({ pickingService, config, logger: silentLogger });
