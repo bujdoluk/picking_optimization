@@ -103,6 +103,6 @@ avoid reading arrays out of bounds (`route[-1]`), which makes V8 deoptimize.
 | `docs/architecture.md` | Request flow and technologies |
 | `docs/algorithm.md` | How the route is optimized and how the two algorithms compare |
 | `docs/extending.md` | Where to make the most likely changes |
-| `deploy/nginx/templates/default.conf.template` | Reverse proxy and load balancer config |
+| `deploy/nginx/templates/default.conf.template` | Reverse proxy config |
 
 Mermaid diagrams in Markdown render on GitHub; keep them small.

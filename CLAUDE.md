@@ -1,0 +1,33 @@
+# Picking Optimization API
+
+Express 5 + TypeScript service. `POST /picking/optimize` takes an order and returns the shortest picking route,
+using product positions from the GymBeam warehouse API.
+
+Conventions and workflow: @CONTRIBUTING.md
+
+## Commands
+
+- `npm run dev`: run with watch mode (needs `.env` with `WAREHOUSE_API_KEY`)
+- `npm run lint` / `npm run lint:fix`
+- `npm run typecheck`
+- `npm test`
+- `npm run build`
+- `docker compose up --build`: Nginx + API on http://localhost:3000
+
+After every change run `npm run lint`, `npm run typecheck` and `npm test`.
+
+## Rules
+
+- The success response is exactly `{ distance, pickingOrder }`. Never add fields.
+- A product that is not found or out of stock rejects the order with 422 `PRODUCTS_UNAVAILABLE`. A failed
+  warehouse lookup returns 502/504 and takes precedence over 422.
+- A request must finish within about 1 s. The exact solver runs only within `CONSTANTS.OPTIMIZER_EXACT_WORK_BUDGET`,
+  the heuristic otherwise. Measure timings and route lengths after any change in `src/modules/picking/optimizer/`.
+- No comments in code.
+- Fixed values go into the flat `CONSTANTS` object in `src/shared/constants.ts`, with an area prefix such as
+  `HTTP_STATUS_` or `WAREHOUSE_`. Texts go into `src/shared/messages.ts`.
+- Only values that differ per deployment are env vars: `src/config/env.ts`, `.env.example` with a one-line comment
+  and the README table. Docker passes `.env` to the API with `env_file`.
+- Validate every external input with zod and infer types from the schemas.
+- Keep the repo lean: no new dependencies, services or files unless asked.
+- Update `README.md` and `docs/` when behaviour, configuration or structure changes.

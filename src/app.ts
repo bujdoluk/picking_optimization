@@ -1,3 +1,4 @@
+import { resolve } from 'node:path';
 import cors from 'cors';
 import express, { type Express } from 'express';
 import helmet from 'helmet';
@@ -30,6 +31,7 @@ export function createApp({ pickingService, config, logger }: AppDependencies): 
   app.use(healthRouter);
   app.use(createPickingRouter({ service: pickingService, maxProducts: CONSTANTS.MAX_PRODUCTS_PER_ORDER }));
   app.use(createDocsRouter());
+  app.use(express.static(resolve(CONSTANTS.PUBLIC_DIR)));
 
   app.use(notFoundHandler);
   app.use(errorHandler);

@@ -14,10 +14,6 @@ describe('application middleware', () => {
     expect(body.error.requestId).toBe(res.headers['x-request-id']);
   });
 
-  it('no longer serves the Hello World endpoint', async () => {
-    await request(app).get('/').expect(404);
-  });
-
   it('returns 400 INVALID_JSON for malformed request bodies', async () => {
     const res = await request(app)
       .post('/picking/optimize')

@@ -25,9 +25,8 @@ export const CONSTANTS = Object.freeze({
   ERROR_CODE_WAREHOUSE_UNAVAILABLE: 'WAREHOUSE_UNAVAILABLE',
   ERROR_CODE_SERVICE_UNAVAILABLE: 'SERVICE_UNAVAILABLE',
 
-  // ~10x the largest valid order (MAX_PRODUCTS_PER_ORDER x MAX_PRODUCT_ID_LENGTH).
-  // Keep in sync with client_max_body_size in deploy/nginx/templates/default.conf.template.
   BODY_LIMIT: '100kb',
+  PUBLIC_DIR: 'public',
   SHUTDOWN_TIMEOUT_MS: 10_000,
 
   REQUEST_ID_HEADER: 'x-request-id',

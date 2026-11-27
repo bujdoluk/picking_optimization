@@ -30,7 +30,7 @@ export function createPickingRouter(options: { service: PickingService; maxProdu
       [CONSTANTS.HTTP_STATUS_UNPROCESSABLE_CONTENT]: errorResponse('Some products are not found or out of stock (listed in the message)'),
       [CONSTANTS.HTTP_STATUS_TOO_MANY_REQUESTS]: errorResponse('Rate limit exceeded (returned by the reverse proxy)'),
       [CONSTANTS.HTTP_STATUS_BAD_GATEWAY]: errorResponse('Warehouse API unavailable for at least one ordered product'),
-      [CONSTANTS.HTTP_STATUS_SERVICE_UNAVAILABLE]: errorResponse('No API instance available (returned by the reverse proxy)'),
+      [CONSTANTS.HTTP_STATUS_SERVICE_UNAVAILABLE]: errorResponse('API not available (returned by the reverse proxy)'),
       [CONSTANTS.HTTP_STATUS_GATEWAY_TIMEOUT]: errorResponse('Warehouse API timed out for every failed lookup'),
     },
   });

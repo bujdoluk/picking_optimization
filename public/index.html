@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Picking Optimization</title>
+  <link rel="stylesheet" href="styles.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <main>
+    <h1>Picking Optimization</h1>
+    <form id="order-form">
+      <label for="products">Products (comma-separated)</label>
+      <input id="products" value="product-1, product-2, product-3, product-4, product-5" required>
+      <fieldset>
+        <legend>Starting position</legend>
+        <label>x <input id="x" type="number" value="0" step="any" required></label>
+        <label>y <input id="y" type="number" value="0" step="any" required></label>
+        <label>z <input id="z" type="number" value="0" step="any" required></label>
+      </fieldset>
+      <button type="submit">Optimize</button>
+    </form>
+    <h2>Result</h2>
+    <pre id="result"></pre>
+    <p><a href="/docs">API documentation</a></p>
+  </main>
+</body>
+</html>
