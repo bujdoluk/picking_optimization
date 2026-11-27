@@ -1,15 +1,24 @@
 import type { ErrorRequestHandler, RequestHandler } from 'express';
 import { ZodError, z } from 'zod';
+import { ERROR_CODES, HTTP_STATUS } from '../constants.js';
 import { AppError, type ErrorResponse } from '../errors.js';
+import { API_MESSAGES, LOG_MESSAGES } from '../messages.js';
+
+interface ClientHttpError {
+  status: number;
+  message?: unknown;
+  expose?: unknown;
+  type?: unknown;
+}
+
+interface ErrorResult {
+  status: number;
+  body: ErrorResponse['error'];
+}
 
 export const notFoundHandler: RequestHandler = (req, _res, next) => {
-  next(new AppError(404, 'NOT_FOUND', `Route ${req.method} ${req.path} not found`));
+  next(new AppError(HTTP_STATUS.NOT_FOUND, ERROR_CODES.NOT_FOUND, API_MESSAGES.routeNotFound(req.method, req.path)));
 };
-
-/** Errors thrown by Express/body-parser (http-errors) carry a 4xx `status` and an `expose` flag. */
-function isHttpError(err: unknown): err is { status: number; message: string; expose?: boolean; type?: string } {
-  return typeof err === 'object' && err !== null && 'status' in err && typeof err.status === 'number';
-}
 
 export const errorHandler: ErrorRequestHandler = (err: unknown, req, res, next) => {
   if (res.headersSent) {
@@ -17,28 +26,49 @@ export const errorHandler: ErrorRequestHandler = (err: unknown, req, res, next) 
     return;
   }
 
-  let status = 500;
-  let body: ErrorResponse['error'] = { code: 'INTERNAL_SERVER_ERROR', message: 'Internal server error' };
+  const { status, body } = toErrorResult(err);
+  if (status >= HTTP_STATUS.INTERNAL_SERVER_ERROR) {
+    req.log.error({ err }, LOG_MESSAGES.unhandledError);
+  }
 
+  const requestId = typeof req.id === 'object' ? undefined : String(req.id);
+  const response: ErrorResponse = { error: { ...body, requestId } };
+  res.status(status).json(response);
+};
+
+function toErrorResult(err: unknown): ErrorResult {
   if (err instanceof AppError) {
-    status = err.statusCode;
-    body = { code: err.code, message: err.message, details: err.details };
-  } else if (err instanceof ZodError) {
-    status = 400;
-    body = { code: 'VALIDATION_ERROR', message: 'Request validation failed', details: z.treeifyError(err) };
-  } else if (isHttpError(err) && err.status >= 400 && err.status < 500) {
-    status = err.status;
-    body = {
-      code: err.type === 'entity.parse.failed' ? 'INVALID_JSON' : 'BAD_REQUEST',
-      message: err.expose === false ? 'Bad request' : err.message,
+    return { status: err.statusCode, body: { code: err.code, message: err.message, details: err.details } };
+  }
+
+  if (err instanceof ZodError) {
+    return {
+      status: HTTP_STATUS.BAD_REQUEST,
+      body: {
+        code: ERROR_CODES.VALIDATION_ERROR,
+        message: API_MESSAGES.validationFailed,
+        details: z.treeifyError(err),
+      },
     };
   }
 
-  // 4xx responses are already logged by the access logger; only unexpected errors need the stack.
-  if (status >= 500) {
-    req.log.error({ err }, 'Unhandled error');
+  if (isClientHttpError(err)) {
+    return {
+      status: err.status,
+      body: {
+        code: err.type === 'entity.parse.failed' ? ERROR_CODES.INVALID_JSON : ERROR_CODES.BAD_REQUEST,
+        message: err.expose !== false && typeof err.message === 'string' ? err.message : API_MESSAGES.badRequest,
+      },
+    };
   }
 
-  const response: ErrorResponse = { error: { ...body, requestId: typeof req.id === 'object' ? undefined : String(req.id) } };
-  res.status(status).json(response);
-};
+  return {
+    status: HTTP_STATUS.INTERNAL_SERVER_ERROR,
+    body: { code: ERROR_CODES.INTERNAL_SERVER_ERROR, message: API_MESSAGES.internalServerError },
+  };
+}
+
+function isClientHttpError(err: unknown): err is ClientHttpError {
+  if (typeof err !== 'object' || err === null || !('status' in err) || typeof err.status !== 'number') return false;
+  return err.status >= HTTP_STATUS.BAD_REQUEST && err.status < HTTP_STATUS.INTERNAL_SERVER_ERROR;
+}

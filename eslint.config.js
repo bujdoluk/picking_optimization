@@ -11,7 +11,6 @@ export default defineConfig(
   tseslint.configs.strictTypeChecked,
   tseslint.configs.stylisticTypeChecked,
 
-  // Formatting is enforced by ESLint itself (no Prettier); `npm run lint:fix` auto-formats.
   stylistic.configs.customize({ indent: 2, quotes: 'single', semi: true, braceStyle: '1tbs', arrowParens: true }),
 
   {
@@ -25,7 +24,26 @@ export default defineConfig(
     rules: {
       '@stylistic/max-len': ['error', { code: 120, ignoreStrings: true, ignoreTemplateLiterals: true }],
       '@stylistic/linebreak-style': ['error', 'windows'],
+      '@typescript-eslint/no-magic-numbers': ['error', {
+        ignore: [0, 1, -1],
+        ignoreArrayIndexes: true,
+        ignoreDefaultValues: true,
+        ignoreEnums: true,
+        ignoreNumericLiteralTypes: true,
+        ignoreReadonlyClassProperties: true,
+        ignoreTypeIndexes: true,
+      }],
     },
+  },
+
+  {
+    files: ['src/config/env.ts', 'tests/**', 'scripts/**'],
+    rules: { '@typescript-eslint/no-magic-numbers': 'off' },
+  },
+
+  {
+    files: ['src/modules/picking/optimizer/**'],
+    rules: { '@typescript-eslint/no-non-null-assertion': 'off' },
   },
 
   {

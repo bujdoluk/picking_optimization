@@ -1,22 +1,22 @@
 import { Router } from 'express';
+import { HTTP_STATUS, ROUTES } from '../../shared/constants.js';
 import { registry } from '../../shared/openapi/registry.js';
 import { HealthResponseSchema, type HealthResponse } from './health.schemas.js';
 
 export const healthRouter = Router();
 
-/** Liveness probe used by Docker HEALTHCHECK and orchestrators. Exempt from rate limiting. */
-healthRouter.get('/health', (_req, res) => {
+healthRouter.get(ROUTES.HEALTH, (_req, res) => {
   const body: HealthResponse = { status: 'ok', uptime: process.uptime() };
   res.set('Cache-Control', 'no-store').json(body);
 });
 
 registry.registerPath({
   method: 'get',
-  path: '/health',
+  path: ROUTES.HEALTH,
   tags: ['Health'],
   summary: 'Liveness check',
   responses: {
-    200: {
+    [HTTP_STATUS.OK]: {
       description: 'Service is up',
       content: { 'application/json': { schema: HealthResponseSchema } },
     },

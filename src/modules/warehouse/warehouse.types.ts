@@ -1,0 +1,41 @@
+import { z } from 'zod';
+import { HTTP_STATUS } from '../../shared/constants.js';
+
+export const ProductPositionSchema = z.object({
+  positionId: z.string().min(1),
+  productId: z.string().min(1),
+  x: z.number(),
+  y: z.number(),
+  z: z.number(),
+  quantity: z.number().int().min(0),
+});
+
+export const ProductPositionsSchema = z.array(ProductPositionSchema);
+
+export type ProductPosition = z.infer<typeof ProductPositionSchema>;
+
+export interface WarehouseClient {
+  getProductPositions(productId: string): Promise<readonly ProductPosition[]>;
+}
+
+export type WarehouseLookupFailure = 'timeout' | 'network' | 'http' | 'invalid_response';
+
+export class WarehouseLookupError extends Error {
+  readonly kind: WarehouseLookupFailure;
+  readonly status: number | undefined;
+
+  constructor(
+    kind: WarehouseLookupFailure,
+    message: string,
+    options?: { status?: number; cause?: unknown },
+  ) {
+    super(message, { cause: options?.cause });
+    this.name = 'WarehouseLookupError';
+    this.kind = kind;
+    this.status = options?.status;
+  }
+
+  get retryable(): boolean {
+    return this.kind === 'network' || (this.kind === 'http' && this.status !== undefined && this.status >= HTTP_STATUS.INTERNAL_SERVER_ERROR);
+  }
+}

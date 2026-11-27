@@ -1,12 +1,12 @@
 import { z } from 'zod';
+import { ERROR_CODES, type ErrorCode, type HttpStatus } from './constants.js';
 
-/** An expected, client-facing error. Its message is safe to return in the response. */
 export class AppError extends Error {
-  readonly statusCode: number;
-  readonly code: string;
+  readonly statusCode: HttpStatus;
+  readonly code: ErrorCode;
   readonly details: unknown;
 
-  constructor(statusCode: number, code: string, message: string, details?: unknown) {
+  constructor(statusCode: HttpStatus, code: ErrorCode, message: string, details?: unknown) {
     super(message);
     this.name = 'AppError';
     this.statusCode = statusCode;
@@ -18,7 +18,7 @@ export class AppError extends Error {
 export const ErrorResponseSchema = z
   .object({
     error: z.object({
-      code: z.string(),
+      code: z.enum(ERROR_CODES),
       message: z.string(),
       requestId: z.string().optional(),
       details: z.unknown().optional(),

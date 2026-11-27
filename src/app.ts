@@ -2,22 +2,22 @@ import cors from 'cors';
 import express, { type Express } from 'express';
 import helmet from 'helmet';
 import type { Logger } from 'pino';
-import { env as defaultEnv, type Env } from './config/env.js';
+import type { Env } from './config/env.js';
 import { healthRouter } from './modules/health/health.routes.js';
-import { helloRouter } from './modules/hello/hello.routes.js';
-import { logger as defaultLogger } from './shared/logger.js';
+import { createPickingRouter } from './modules/picking/picking.routes.js';
+import type { PickingService } from './modules/picking/picking.service.js';
+import { HTTP_SERVER } from './shared/constants.js';
 import { errorHandler, notFoundHandler } from './shared/middleware/error-handler.js';
-import { createRateLimiter } from './shared/middleware/rate-limit.js';
 import { createRequestLogger } from './shared/middleware/request-logger.js';
-import { docsRouter } from './shared/openapi/docs.routes.js';
+import { createDocsRouter } from './shared/openapi/docs.routes.js';
 
 export interface AppDependencies {
-  config?: Env;
-  logger?: Logger;
+  pickingService: PickingService;
+  config: Env;
+  logger: Logger;
 }
 
-/** Builds the Express application without binding a port, so tests can drive it in-process. */
-export function createApp({ config = defaultEnv, logger = defaultLogger }: AppDependencies = {}): Express {
+export function createApp({ pickingService, config, logger }: AppDependencies): Express {
   const app = express();
 
   app.disable('x-powered-by');
@@ -26,14 +26,11 @@ export function createApp({ config = defaultEnv, logger = defaultLogger }: AppDe
   app.use(createRequestLogger(logger));
   app.use(helmet());
   app.use(cors({ origin: config.CORS_ORIGINS }));
-  app.use(express.json({ limit: '100kb' }));
+  app.use(express.json({ limit: HTTP_SERVER.BODY_LIMIT }));
 
-  // Registered before the rate limiter so health probes are never throttled.
   app.use(healthRouter);
-
-  app.use(createRateLimiter(config));
-  app.use(docsRouter);
-  app.use(helloRouter);
+  app.use(createPickingRouter({ service: pickingService, maxProducts: config.MAX_PRODUCTS_PER_ORDER }));
+  app.use(createDocsRouter());
 
   app.use(notFoundHandler);
   app.use(errorHandler);

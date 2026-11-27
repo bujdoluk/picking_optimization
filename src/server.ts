@@ -1,55 +1,81 @@
 import { createServer } from 'node:http';
 import { createApp } from './app.js';
 import { env } from './config/env.js';
+import { createContainer } from './container.js';
 import { logger } from './shared/logger.js';
+import { LOG_MESSAGES } from './shared/messages.js';
 
-const app = createApp();
+const container = createContainer(env, logger);
+const app = createApp({ pickingService: container.pickingService, config: env, logger });
 const server = createServer(app);
 
 server.on('error', (err) => {
-  logger.fatal({ err }, 'HTTP server error');
+  logger.fatal({ err }, LOG_MESSAGES.serverError);
   process.exit(1);
 });
 
 server.listen(env.PORT, env.HOST, () => {
-  logger.info({ host: env.HOST, port: env.PORT, env: env.NODE_ENV }, 'Server listening');
+  logger.info({ host: env.HOST, port: env.PORT, env: env.NODE_ENV }, LOG_MESSAGES.serverListening);
+  warnIfRunningWithoutProxy();
 });
+
+function warnIfRunningWithoutProxy(): void {
+  if (env.NODE_ENV === 'production' && env.TRUST_PROXY === false) {
+    logger.warn(LOG_MESSAGES.runningWithoutProxy);
+  }
+}
 
 let shuttingDown = false;
 
-function shutdown(signal: NodeJS.Signals): void {
+async function shutdown(signal: NodeJS.Signals): Promise<void> {
   if (shuttingDown) return;
   shuttingDown = true;
-  logger.info({ signal }, 'Shutting down gracefully');
+  logger.info({ signal }, LOG_MESSAGES.shuttingDown);
+  forceExitAfterTimeout();
 
-  // Force exit if open connections do not drain in time.
-  const forceExit = setTimeout(() => {
-    logger.error({ timeoutMs: env.SHUTDOWN_TIMEOUT_MS }, 'Graceful shutdown timed out, forcing exit');
+  try {
+    await closeServer();
+    logger.info(LOG_MESSAGES.serverClosed);
+  } catch (err) {
+    logger.error({ err }, LOG_MESSAGES.serverCloseFailed);
     process.exit(1);
-  }, env.SHUTDOWN_TIMEOUT_MS);
-  forceExit.unref();
+  }
 
-  // Stop accepting new connections and let in-flight requests finish.
-  server.close((err) => {
-    if (err) {
-      logger.error({ err }, 'Error while closing server');
-      process.exit(1);
-    }
-    logger.info('Server closed');
+  try {
+    await container.close();
     process.exit(0);
-  });
-  server.closeIdleConnections();
+  } catch (err) {
+    logger.error({ err }, LOG_MESSAGES.resourceReleaseFailed);
+    process.exit(1);
+  }
 }
 
-process.on('SIGTERM', shutdown);
-process.on('SIGINT', shutdown);
+function closeServer(): Promise<void> {
+  return new Promise((resolve, reject) => {
+    server.close((err) => {
+      if (err) reject(err);
+      else resolve();
+    });
+    server.closeIdleConnections();
+  });
+}
+
+function forceExitAfterTimeout(): void {
+  setTimeout(() => {
+    logger.error({ timeoutMs: env.SHUTDOWN_TIMEOUT_MS }, LOG_MESSAGES.shutdownTimedOut);
+    process.exit(1);
+  }, env.SHUTDOWN_TIMEOUT_MS).unref();
+}
+
+process.on('SIGTERM', (signal) => void shutdown(signal));
+process.on('SIGINT', (signal) => void shutdown(signal));
 
 process.on('unhandledRejection', (reason) => {
-  logger.fatal({ err: reason }, 'Unhandled promise rejection');
+  logger.fatal({ err: reason }, LOG_MESSAGES.unhandledRejection);
   process.exit(1);
 });
 
 process.on('uncaughtException', (err) => {
-  logger.fatal({ err }, 'Uncaught exception');
+  logger.fatal({ err }, LOG_MESSAGES.uncaughtException);
   process.exit(1);
 });

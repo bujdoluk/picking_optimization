@@ -1,0 +1,67 @@
+import { z } from 'zod';
+import { PICKING } from '../../shared/constants.js';
+import { API_MESSAGES } from '../../shared/messages.js';
+
+const PointSchema = z
+  .strictObject({
+    x: z.number(),
+    y: z.number(),
+    z: z.number().meta({ description: 'Vertical axis — floor level (e.g. 0, 100, 200)' }),
+  })
+  .meta({ id: 'Point3D' });
+
+const ProductIdSchema = z.string().trim().min(1).max(PICKING.MAX_PRODUCT_ID_LENGTH);
+
+function findDuplicates(ids: readonly string[]): string[] {
+  const seen = new Set<string>();
+  const duplicates = new Set<string>();
+  for (const id of ids) {
+    if (seen.has(id)) duplicates.add(id);
+    seen.add(id);
+  }
+  return [...duplicates];
+}
+
+export function createOptimizePickingRequestSchema(maxProducts: number) {
+  return z
+    .strictObject({
+      products: z
+        .array(ProductIdSchema)
+        .min(1)
+        .max(maxProducts)
+        .superRefine((products, ctx) => {
+          const duplicates = findDuplicates(products);
+          if (duplicates.length > 0) {
+            ctx.addIssue({
+              code: 'custom',
+              message: API_MESSAGES.duplicateProductIds(duplicates),
+            });
+          }
+        })
+        .meta({ description: 'Product IDs to pick, each at most once', example: ['product-1', 'product-2'] }),
+      startingPosition: PointSchema.meta({ description: 'Where the worker starts' }),
+    })
+    .meta({ id: 'OptimizePickingRequest' });
+}
+
+export type OptimizePickingRequest = z.infer<ReturnType<typeof createOptimizePickingRequestSchema>>;
+
+export const OptimizePickingResponseSchema = z
+  .object({
+    distance: z.number().int().meta({ description: 'Total path length from the starting position to the last pick, rounded' }),
+    pickingOrder: z
+      .array(z.object({ productId: z.string(), positionId: z.string() }))
+      .meta({ description: 'Positions in the order they should be visited' }),
+  })
+  .meta({
+    id: 'OptimizePickingResponse',
+    example: {
+      distance: 113,
+      pickingOrder: [
+        { productId: 'product-2', positionId: 'position-241' },
+        { productId: 'product-1', positionId: 'position-31' },
+      ],
+    },
+  });
+
+export type OptimizePickingResponse = z.infer<typeof OptimizePickingResponseSchema>;
