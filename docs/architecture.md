@@ -26,7 +26,7 @@ sequenceDiagram
         alt cache hit
             K-->>W: positions
         else cache miss
-            W->>G: GET /products/{id}/positions (x-api-key)
+            W->>G: GET /products/{id}/positions (x-api-key, 5 s timeout, retry on 5xx / 429)
             G-->>W: positions JSON
             W->>K: set(productId, positions)
         end

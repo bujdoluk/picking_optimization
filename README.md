@@ -47,7 +47,7 @@ curl -X POST http://localhost:3000/picking/optimize \
 ```
 
 - `products`: 1–100 unique product IDs.
-- `startingPosition`: `x`, `y`, `z` of the worker (`z` is the floor: 0, 100, 200, …).
+- `startingPosition`: `x`, `y`, `z` of the worker (`z` is the floor: 0, 100, 200, …), each between −1,000,000 and 1,000,000.
 - `distance`: path length from the start to the last pick, rounded to a whole number.
 - `pickingOrder`: one position per product, in the order to visit them.
 
@@ -107,7 +107,7 @@ Fixed limits (max products, timeouts, retries, cache size) are in `src/shared/co
 | --- | --- |
 | `npm run dev` | Run with watch mode |
 | `npm run build` / `npm start` | Compile to `dist/` / run the compiled server |
-| `npm test` | Integration tests (no network needed) |
+| `npm test` | All tests (no network needed) |
 | `npm run typecheck` | Type-check |
 | `npm run lint` | Lint and formatting |
 
@@ -116,10 +116,10 @@ src/
   server.ts, app.ts, container.ts   # startup, Express app, wiring
   config/env.ts                     # validated environment
   modules/picking/                  # endpoint, service, optimizer/
-  modules/warehouse/                # GymBeam API client and cache
+  modules/warehouse/                # GymBeam API client (retries, concurrency limit) and cache
   shared/                           # constants, messages, errors, middleware, OpenAPI
 public/                             # browser page
-tests/                              # integration tests
+tests/                              # optimizer, validation, endpoint and middleware tests
 ```
 
 More: [docs/architecture.md](docs/architecture.md) (request flow, technologies),

@@ -12,4 +12,6 @@ Where to make the most likely changes. After any change run `npm run lint`, `npm
 | New endpoint | A module in `src/modules/<feature>/` with schemas, service and router; add the path as a `ROUTE_*` key in `CONSTANTS` and mount the router in `src/app.ts`. |
 | New error | Code as an `ERROR_CODE_*` key in `CONSTANTS` (`src/shared/constants.ts`), text in `API_MESSAGES` (`src/shared/messages.ts`), throw `AppError`, document it with `errorResponse(...)`. |
 | Request body size limit | `CONSTANTS.BODY_LIMIT` in `src/shared/constants.ts` and `client_max_body_size` in `deploy/nginx/templates/default.conf.template`. Keep both equal, about 10× the largest valid order (`MAX_PRODUCTS_PER_ORDER` × `MAX_PRODUCT_ID_LENGTH`). |
+| Warehouse call limits | `CONSTANTS` in `src/shared/constants.ts`: `WAREHOUSE_CONCURRENCY` (calls in flight), `WAREHOUSE_TIMEOUT_MS`, `WAREHOUSE_MAX_RETRIES` and the `WAREHOUSE_RETRY_*` delays. `tests/picking.test.ts` checks the limit and the 429 retry. |
+| New validation rule | `OptimizePickingRequestSchema` in `src/modules/picking/picking.schemas.ts`, plus a rejected and an accepted case in `tests/validation.test.ts`. |
 | Rate limits | `RATE_LIMIT_PER_MINUTE` and `RATE_LIMIT_BURST` in `.env` (applied by Nginx). |

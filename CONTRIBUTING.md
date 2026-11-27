@@ -20,7 +20,7 @@ npm run dev
 | --- | --- |
 | `npm run dev` | Run from sources with watch mode and pretty logs |
 | `npm run build` / `npm start` | Compile to `dist/` / run the compiled server |
-| `npm test` / `npm run test:coverage` | Integration tests in `tests/` (no network needed) |
+| `npm test` / `npm run test:coverage` | All tests in `tests/` (no network needed) |
 | `npm run typecheck` | Type-check sources and tests |
 | `npm run lint` / `npm run lint:fix` | ESLint: correctness and formatting |
 
@@ -90,8 +90,18 @@ The code has no comments, with one exception (below). Instead:
 
 ## Tests
 
-Tests are integration tests in `tests/`. They run the real Express app in-process against a stub warehouse
-(`tests/helpers.ts`), so they need no network. Add a test there for every new endpoint and every new error case.
+Tests live in `tests/` and need no network:
+
+| File | What it covers | Add a test here for |
+| --- | --- | --- |
+| `optimizer.test.ts` | The optimizer called directly: small cases with known answers, solver choice at the `CONSTANTS` limits, the exact solver against trying every route, valid and near-optimal heuristic routes | Every optimizer change |
+| `validation.test.ts` | Invalid request bodies (400, no warehouse call), values at the limits, duplicates, the 413 body limit | Every validation rule |
+| `picking.test.ts` | The response shape, 422 / 502 / 504, the HTTP warehouse client (429 retries, concurrency limit, body timeouts, invalid positions) | Service and warehouse behaviour |
+| `app.test.ts` | 404, invalid JSON, security headers, request ID, CORS, OpenAPI and Swagger UI | Middleware and new endpoints |
+| `error-handler.test.ts` | How HTTP errors become error responses | New error mappings |
+
+All HTTP tests run the real Express app in-process against a stub warehouse (`tests/helpers.ts`). Random optimizer
+inputs use a fixed seed, so a failure always reproduces. Run one file with `npx vitest run tests/<file>`.
 
 ## Performance
 

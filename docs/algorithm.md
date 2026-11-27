@@ -42,3 +42,15 @@ n = products in the order, P = candidate positions in total.
 Up to 9 products the exact algorithm is both faster and optimal. From 10 products the heuristic is faster, but the
 exact algorithm is still used as long as it fits the time budget, because route length matters more than
 milliseconds.
+
+## How it is tested
+
+`tests/optimizer.test.ts` checks the optimizer without the HTTP layer:
+
+- Small orders with a known answer, such as the nearest-first example above (distance 9, not 11).
+- The solver choice exactly at the `CONSTANTS` limits (14 products × 4 positions exact, 15 × 4 heuristic).
+- The exact solver gives the same distance as trying every possible route, on 60 random orders.
+- The heuristic always picks every product once, from one of its own positions, is never shorter than the exact
+  solver and matches it in at least 90 % of random orders.
+
+Random orders use a fixed seed, so every run tests the same orders.
