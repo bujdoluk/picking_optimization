@@ -37,7 +37,7 @@ export default defineConfig(
   },
 
   {
-    files: ['src/config/env.ts', 'tests/**', 'scripts/**'],
+    files: ['src/config/env.ts', 'tests/**'],
     rules: { '@typescript-eslint/no-magic-numbers': 'off' },
   },
 

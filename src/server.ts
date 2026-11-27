@@ -30,16 +30,9 @@ async function shutdown(signal: NodeJS.Signals): Promise<void> {
   try {
     await closeServer();
     logger.info(LOG_MESSAGES.serverClosed);
-  } catch (err) {
-    logger.error({ err }, LOG_MESSAGES.serverCloseFailed);
-    process.exit(1);
-  }
-
-  try {
-    await container.close();
     process.exit(0);
   } catch (err) {
-    logger.error({ err }, LOG_MESSAGES.resourceReleaseFailed);
+    logger.error({ err }, LOG_MESSAGES.serverCloseFailed);
     process.exit(1);
   }
 }

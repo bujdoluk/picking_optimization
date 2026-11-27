@@ -1,14 +1,14 @@
-import type { PositionsCache } from './positions-cache.js';
+import { LRUCache } from 'lru-cache';
 import type { ProductPosition, WarehouseClient } from './warehouse.types.js';
 
 export class CachingWarehouseClient implements WarehouseClient {
   private readonly inner: WarehouseClient;
-  private readonly cache: PositionsCache | undefined;
+  private readonly cache: LRUCache<string, readonly ProductPosition[]> | undefined;
   private readonly inFlight = new Map<string, Promise<readonly ProductPosition[]>>();
 
-  constructor(inner: WarehouseClient, cache?: PositionsCache) {
+  constructor(inner: WarehouseClient, options: { ttlMs: number; maxEntries: number }) {
     this.inner = inner;
-    this.cache = cache;
+    this.cache = options.ttlMs > 0 ? new LRUCache({ max: options.maxEntries, ttl: options.ttlMs }) : undefined;
   }
 
   async getProductPositions(productId: string): Promise<readonly ProductPosition[]> {
@@ -21,11 +21,11 @@ export class CachingWarehouseClient implements WarehouseClient {
   }
 
   private async lookup(productId: string): Promise<readonly ProductPosition[]> {
-    const cached = await this.cache?.get(productId);
+    const cached = this.cache?.get(productId);
     if (cached) return cached;
 
     const positions = await this.inner.getProductPositions(productId);
-    await this.cache?.set(productId, positions);
+    this.cache?.set(productId, positions);
     return positions;
   }
 }

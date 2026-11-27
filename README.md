@@ -45,7 +45,7 @@ curl -X POST http://localhost:3000/picking/optimize \
 
 Interactive API docs: **http://localhost:3000/docs**
 
-### With Docker (Nginx + 3 API instances + Redis)
+### With Docker (Nginx + 3 API instances)
 
 ```bash
 cp .env.example .env    # set WAREHOUSE_API_KEY
@@ -177,9 +177,7 @@ walking plus an elevator cost per floor change, only changes that function, not 
 - **Concurrency:** product lookups run in parallel, at most 10 at a time per order.
 - **Caching:** lookups are cached for 60 s by default (configurable; `0` disables caching).
   - Results with positions and empty results (unknown products) are cached; failures never are.
-  - The cache is **in-memory LRU** by default, or **Redis** when `REDIS_URL` is set. Redis is shared across
-    instances and survives deploys.
-  - Redis **fails open**: if it is down, the service keeps working and calls the API directly.
+  - The cache is **in-memory LRU** (at most 10,000 products), one per API instance.
   - Concurrent lookups of the same product share one upstream call (request coalescing).
 
 ## Configuration
@@ -192,7 +190,6 @@ any are invalid. `.env` is loaded with Node's built-in `--env-file-if-exists`.
 | `WAREHOUSE_API_KEY`           | **required**                                              | API key for the warehouse API (`x-api-key`)      |
 | `WAREHOUSE_API_URL`           | `https://api.gymbeam.io/case-study-picking-optimization`  | Warehouse API base URL                           |
 | `WAREHOUSE_CACHE_TTL_MS`      | `60000`                                                   | Cache TTL; `0` disables caching                  |
-| `REDIS_URL`                   | –                                                         | Use Redis for the cache, e.g. `redis://localhost:6379` |
 | `NODE_ENV`                    | `development`                                             | `development` \| `production` \| `test`          |
 | `HOST` / `PORT`               | `0.0.0.0` / `3000`                                        | Bind address                                     |
 | `LOG_LEVEL`                   | `info`                                                    | `fatal` … `trace`, or `silent`                   |
@@ -211,7 +208,7 @@ Code is organized **by feature**. Each module owns its routes, schemas and logic
 src/
   server.ts                     # entry point: HTTP listen, graceful shutdown
   app.ts                        # Express app (middleware + routes), no listen – used by tests
-  container.ts                  # composition root: wires clients, cache and services from config
+  container.ts                  # composition root: wires clients and services from config
   config/env.ts                 # zod-validated environment
   modules/
     picking/
@@ -222,8 +219,7 @@ src/
     warehouse/
       warehouse.types.ts        # ProductPosition schema, WarehouseClient interface, errors
       http-warehouse.client.ts  # REST client: timeout, retries, payload validation
-      caching-warehouse.client.ts # decorator: caching + request coalescing
-      positions-cache.ts        # in-memory LRU and Redis cache implementations
+      caching-warehouse.client.ts # decorator: in-memory LRU cache + request coalescing
     health/                     # GET /health
   shared/                       # cross-cutting: logger, errors, middleware, OpenAPI, concurrency helper
 tests/                          # app-level integration tests + test helpers (stub warehouse)
@@ -232,7 +228,6 @@ tests/                          # app-level integration tests + test helpers (st
 **Extending the service:**
 - *A different distance model:* replace `calculateDistance` in `geometry.ts`.
 - *A different data source:* implement `WarehouseClient`.
-- *A different cache:* implement `PositionsCache`.
 - *A new feature:* add a folder under `src/modules/`.
 
 ## Development
@@ -285,9 +280,7 @@ smoke-tests it through Nginx (validation, rate limiting, load balancing across i
 
 | Technology | Version | Why |
 | --- | --- | --- |
-| [lru-cache](https://github.com/isaacs/node-lru-cache) | 11.x | In-memory cache with TTL and a size cap (the default) |
-| [ioredis](https://github.com/redis/ioredis) | 6.x | Redis client for the shared cache (when `REDIS_URL` is set) |
-| [Redis](https://redis.io) | 7.4 | Shared, restart-proof cache in docker-compose |
+| [lru-cache](https://github.com/isaacs/node-lru-cache) | 11.x | In-memory cache with TTL and a size cap |
 
 ### Logging
 
@@ -320,6 +313,6 @@ smoke-tests it through Nginx (validation, rate limiting, load balancing across i
 | Technology | Why |
 | --- | --- |
 | [Docker](https://www.docker.com) | Multi-stage `node:24-alpine` image that runs as a non-root user and has a `HEALTHCHECK` |
-| [Docker Compose](https://docs.docker.com/compose/) | Nginx, 3 API instances and Redis with one command |
+| [Docker Compose](https://docs.docker.com/compose/) | Nginx and 3 API instances with one command |
 | [Nginx](https://nginx.org) | Reverse proxy and round-robin load balancer; per-IP rate limiting and body size limit |
 | [GitHub Actions](https://github.com/features/actions) | CI: lint, typecheck, tests, build and a Docker Compose smoke test through Nginx |

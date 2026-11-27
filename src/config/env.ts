@@ -24,7 +24,6 @@ const envSchema = z.object({
   WAREHOUSE_API_KEY: z.string().trim().min(1, ERROR_MESSAGES.warehouseApiKeyRequired),
 
   WAREHOUSE_CACHE_TTL_MS: z.coerce.number().int().min(0).default(60_000),
-  REDIS_URL: z.preprocess((value) => (value === '' ? undefined : value), z.url().optional()),
 });
 
 export type Env = z.infer<typeof envSchema>;
