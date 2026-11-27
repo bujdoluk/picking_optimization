@@ -1,7 +1,7 @@
 import express, { type Express } from 'express';
 import request from 'supertest';
 import { describe, expect, it } from 'vitest';
-import { ErrorResponseSchema } from '../src/shared/errors.js';
+import { ErrorResponseSchema, type ErrorResponse } from '../src/shared/errors.js';
 import { errorHandler } from '../src/shared/middleware/error-handler.js';
 import { createRequestLogger } from '../src/shared/middleware/request-logger.js';
 import { silentLogger } from './helpers.js';
@@ -16,7 +16,7 @@ function appThrowing(error: unknown): Express {
   return app;
 }
 
-async function errorBody(error: unknown, expectedStatus: number) {
+async function errorBody(error: unknown, expectedStatus: number): Promise<ErrorResponse['error']> {
   const res = await request(appThrowing(error)).get('/boom').expect(expectedStatus);
   return ErrorResponseSchema.parse(res.body).error;
 }

@@ -96,7 +96,7 @@ Tests live in `tests/` and need no network:
 | --- | --- | --- |
 | `optimizer.test.ts` | The optimizer called directly: small cases with known answers, solver choice at the `CONSTANTS` limits, the exact solver against trying every route, valid and near-optimal heuristic routes | Every optimizer change |
 | `validation.test.ts` | Invalid request bodies (400, no warehouse call), values at the limits, duplicates, the 413 body limit | Every validation rule |
-| `picking.test.ts` | The response shape, 422 / 502 / 504, the HTTP warehouse client (429 retries, concurrency limit, body timeouts, invalid positions) | Service and warehouse behaviour |
+| `picking.test.ts` | The response shape, 422 / 502 / 504, the HTTP warehouse client (429 retries, concurrency limit, 404, body timeouts, invalid positions) | Service and warehouse behaviour |
 | `app.test.ts` | 404, invalid JSON, security headers, request ID, CORS, OpenAPI and Swagger UI | Middleware and new endpoints |
 | `error-handler.test.ts` | How HTTP errors become error responses | New error mappings |
 

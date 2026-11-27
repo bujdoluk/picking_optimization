@@ -1,3 +1,4 @@
+import type { Express } from 'express';
 import { pino } from 'pino';
 import { createApp } from '../src/app.js';
 import { env, type Env } from '../src/config/env.js';
@@ -30,7 +31,7 @@ export const position = (
   quantity = 5,
 ): ProductPosition => ({ productId, positionId, ...coords, quantity });
 
-export function createTestApp(options: { warehouse?: WarehouseClient; config?: Partial<Env> } = {}) {
+export function createTestApp(options: { warehouse?: WarehouseClient; config?: Partial<Env> } = {}): Express {
   const config: Env = { ...env, ...options.config };
   const pickingService = new PickingService({
     warehouse: options.warehouse ?? new StubWarehouseClient(),

@@ -38,7 +38,7 @@ curl -X POST http://localhost:3000/picking/optimize \
 
 ```json
 {
-  "distance": 14,
+  "distance": 14.16,
   "pickingOrder": [
     { "productId": "product-1", "positionId": "position-31" },
     { "productId": "product-2", "positionId": "position-241" }
@@ -48,7 +48,7 @@ curl -X POST http://localhost:3000/picking/optimize \
 
 - `products`: 1–100 unique product IDs.
 - `startingPosition`: `x`, `y`, `z` of the worker (`z` is the floor: 0, 100, 200, …), each between −1,000,000 and 1,000,000.
-- `distance`: path length from the start to the last pick, rounded to a whole number.
+- `distance`: path length from the start to the last pick, rounded to 2 decimals.
 - `pickingOrder`: one position per product, in the order to visit them.
 
 Errors have one format, `{ "error": { "code", "message", "requestId" } }`:
@@ -81,6 +81,8 @@ Assumptions:
 
 - Distance is the straight-line 3D distance between positions; the path ends at the last pick.
 - Each product is picked once, from a position with stock. Duplicate product IDs are rejected.
+- A product is "not found" when the warehouse returns no positions for it. Any other warehouse error, including
+  404, is a failed lookup (502).
 - Positions are cached for 60 s. Warehouse calls time out after 5 s and are retried up to 2 times on network errors,
   5xx and 429 (rate limited) responses, with exponential backoff or the `Retry-After` header, capped at 1 s.
 - At most 20 warehouse calls are in flight at once across all requests; the rest wait in a queue.

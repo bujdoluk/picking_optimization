@@ -48,7 +48,7 @@ export type OptimizePickingRequest = z.infer<typeof OptimizePickingRequestSchema
 
 export const OptimizePickingResponseSchema = z
   .object({
-    distance: z.number().int().meta({ description: 'Total path length from the starting position to the last pick, rounded' }),
+    distance: z.number().meta({ description: 'Total path length from the starting position to the last pick, rounded to 2 decimals' }),
     pickingOrder: z
       .array(z.object({ productId: z.string(), positionId: z.string() }))
       .meta({ description: 'Positions in the order they should be visited' }),
@@ -56,7 +56,7 @@ export const OptimizePickingResponseSchema = z
   .meta({
     id: 'OptimizePickingResponse',
     example: {
-      distance: 113,
+      distance: 113.42,
       pickingOrder: [
         { productId: 'product-2', positionId: 'position-241' },
         { productId: 'product-1', positionId: 'position-31' },

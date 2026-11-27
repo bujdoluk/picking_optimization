@@ -1,4 +1,4 @@
-import request from 'supertest';
+import request, { type Test } from 'supertest';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { HttpWarehouseClient } from '../src/modules/warehouse/http-warehouse.client.js';
 import { WarehouseLookupError, type WarehouseClient } from '../src/modules/warehouse/warehouse.types.js';
@@ -8,7 +8,7 @@ import { createTestApp, position, silentLogger, StubWarehouseClient } from './he
 
 const origin = { x: 0, y: 0, z: 0 };
 
-function optimize(warehouse: WarehouseClient, products: string[]) {
+function optimize(warehouse: WarehouseClient, products: string[]): Test {
   return request(createTestApp({ warehouse }))
     .post('/picking/optimize')
     .send({ products, startingPosition: origin });
@@ -45,6 +45,26 @@ describe('POST /picking/optimize', () => {
     expect(error.message).toBe('Some products cannot be picked: product-999: not found; product-7: out of stock');
   });
 
+  it('ignores positions the warehouse returns for a different product', async () => {
+    const warehouse = new StubWarehouseClient({
+      'product-1': [position('product-2', 'wrong', origin)],
+    });
+
+    const res = await optimize(warehouse, ['product-1']).expect(422);
+
+    expect(ErrorResponseSchema.parse(res.body).error.message).toBe('Some products cannot be picked: product-1: not found');
+  });
+
+  it('returns the distance rounded to 2 decimals', async () => {
+    const warehouse = new StubWarehouseClient({
+      'product-1': [position('product-1', 'a', { x: 1, y: 1, z: 0 })],
+    });
+
+    const res = await optimize(warehouse, ['product-1']).expect(200);
+
+    expect(res.body).toStrictEqual({ distance: 1.41, pickingOrder: [{ productId: 'product-1', positionId: 'a' }] });
+  });
+
   it('returns 502 when a lookup fails, even if other products are missing', async () => {
     const warehouse = new StubWarehouseClient({
       'product-1': new WarehouseLookupError('http', 'boom', { status: 500 }),
@@ -68,12 +88,12 @@ describe('POST /picking/optimize', () => {
 });
 
 describe('HTTP warehouse client', () => {
-  const rateLimited = () => new Response('{"message":"Too Many Requests"}', {
+  const rateLimited = (): Response => new Response('{"message":"Too Many Requests"}', {
     status: 429,
     headers: { 'retry-after': '0' },
   });
-  const positions = () => Response.json([position('product-1', 'a', { x: 3, y: 4, z: 0 })]);
-  const httpWarehouse = () => new HttpWarehouseClient({
+  const positions = (): Response => Response.json([position('product-1', 'a', { x: 3, y: 4, z: 0 })]);
+  const httpWarehouse = (): HttpWarehouseClient => new HttpWarehouseClient({
     baseUrl: 'http://warehouse.test',
     apiKey: 'key',
     logger: silentLogger,
@@ -119,6 +139,30 @@ describe('HTTP warehouse client', () => {
     await optimize(httpWarehouse(), products).expect(200);
 
     expect(maxInFlight).toBe(CONSTANTS.WAREHOUSE_CONCURRENCY);
+  });
+
+  it('returns 502 when the warehouse responds with 404, e.g. because of a wrong WAREHOUSE_API_URL', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('Not Found', { status: 404 })));
+
+    const res = await optimize(httpWarehouse(), ['product-1']).expect(502);
+
+    expect(ErrorResponseSchema.parse(res.body).error.code).toBe('WAREHOUSE_UNAVAILABLE');
+  });
+
+  it('discards the body of an error response before retrying', async () => {
+    let cancelled = 0;
+    const errorBody = (): ReadableStream => new ReadableStream({
+      cancel: () => {
+        cancelled++;
+      },
+    });
+    vi.stubGlobal('fetch', vi.fn()
+      .mockResolvedValueOnce(new Response(errorBody(), { status: 429, headers: { 'retry-after': '0' } }))
+      .mockResolvedValueOnce(positions()));
+
+    await optimize(httpWarehouse(), ['product-1']).expect(200);
+
+    expect(cancelled).toBe(1);
   });
 
   it('returns 504 when the response body times out while it is being read', async () => {

@@ -24,6 +24,7 @@ export default defineConfig(
     rules: {
       '@stylistic/max-len': ['error', { code: 120, ignoreStrings: true, ignoreTemplateLiterals: true }],
       '@stylistic/linebreak-style': ['error', 'windows'],
+      '@typescript-eslint/explicit-module-boundary-types': 'error',
       '@typescript-eslint/no-magic-numbers': ['error', {
         ignore: [0, 1, -1],
         ignoreArrayIndexes: true,

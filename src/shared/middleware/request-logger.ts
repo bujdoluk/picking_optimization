@@ -1,9 +1,9 @@
 import { randomUUID } from 'node:crypto';
-import { pinoHttp } from 'pino-http';
+import { pinoHttp, type HttpLogger } from 'pino-http';
 import type { Logger } from 'pino';
 import { CONSTANTS } from '../constants.js';
 
-export function createRequestLogger(logger: Logger) {
+export function createRequestLogger(logger: Logger): HttpLogger {
   return pinoHttp({
     logger,
     genReqId: (req, res) => {

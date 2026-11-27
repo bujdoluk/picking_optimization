@@ -37,7 +37,7 @@ export class PickingService {
     );
 
     return {
-      distance: Math.round(route.distance),
+      distance: Number(route.distance.toFixed(CONSTANTS.DISTANCE_DECIMALS)),
       pickingOrder: route.stops,
     };
   }
@@ -65,8 +65,9 @@ function toPickTasks(lookups: readonly Lookup[]): PickTask[] {
       failures.push(lookup.error);
       continue;
     }
-    const inStock = lookup.positions.filter((position) => position.quantity > 0);
-    if (lookup.positions.length === 0) problems.push(API_MESSAGES.productNotFound(productId));
+    const ownPositions = lookup.positions.filter((position) => position.productId === productId);
+    const inStock = ownPositions.filter((position) => position.quantity > 0);
+    if (ownPositions.length === 0) problems.push(API_MESSAGES.productNotFound(productId));
     else if (inStock.length === 0) problems.push(API_MESSAGES.productOutOfStock(productId));
     else tasks.push({ productId, locations: inStock });
   }

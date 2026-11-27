@@ -1,9 +1,13 @@
 import { z } from 'zod';
 import { CONSTANTS, type ErrorCode, type HttpStatus } from './constants.js';
 
-const ERROR_CODE_VALUES = Object.entries(CONSTANTS)
-  .filter(([key]) => key.startsWith('ERROR_CODE_'))
-  .map(([, value]) => value) as ErrorCode[];
+type ErrorCodeKey = Extract<keyof typeof CONSTANTS, `ERROR_CODE_${string}`>;
+
+function isErrorCodeKey(key: string): key is ErrorCodeKey {
+  return key.startsWith('ERROR_CODE_');
+}
+
+const ERROR_CODE_VALUES: ErrorCode[] = Object.keys(CONSTANTS).filter(isErrorCodeKey).map((key) => CONSTANTS[key]);
 
 export class AppError extends Error {
   readonly statusCode: HttpStatus;

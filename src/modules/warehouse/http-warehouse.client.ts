@@ -44,8 +44,8 @@ export class HttpWarehouseClient implements WarehouseClient {
 
   private async fetchPositions(productId: string): Promise<readonly ProductPosition[]> {
     const response = await this.send(productId);
-    if (response.status === CONSTANTS.HTTP_STATUS_NOT_FOUND) return [];
     if (!response.ok) {
+      await response.body?.cancel();
       throw new WarehouseLookupError('http', ERROR_MESSAGES.warehouseHttpError(response.status), {
         status: response.status,
         retryAfterMs: parseRetryAfter(response.headers.get('retry-after')),

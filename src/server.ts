@@ -9,6 +9,8 @@ import { LOG_MESSAGES } from './shared/messages.js';
 const pickingService = createPickingService(env, logger);
 const app = createApp({ pickingService, config: env, logger });
 const server = createServer(app);
+server.keepAliveTimeout = CONSTANTS.SERVER_KEEP_ALIVE_TIMEOUT_MS;
+server.headersTimeout = CONSTANTS.SERVER_HEADERS_TIMEOUT_MS;
 
 server.on('error', (err) => {
   logger.fatal({ err }, LOG_MESSAGES.serverError);
