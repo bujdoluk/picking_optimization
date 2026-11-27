@@ -1,7 +1,7 @@
 import { OpenApiGeneratorV31 } from '@asteasolutions/zod-to-openapi';
 import { Router } from 'express';
 import swaggerUi from 'swagger-ui-express';
-import { ROUTES } from '../constants.js';
+import { CONSTANTS } from '../constants.js';
 import { registry } from './registry.js';
 
 export function createDocsRouter(): Router {
@@ -15,9 +15,9 @@ export function createDocsRouter(): Router {
   });
 
   const router = Router();
-  router.get(ROUTES.OPENAPI_JSON, (_req, res) => {
+  router.get(CONSTANTS.ROUTE_OPENAPI_JSON, (_req, res) => {
     res.json(document);
   });
-  router.use(ROUTES.DOCS, swaggerUi.serve, swaggerUi.setup(document));
+  router.use(CONSTANTS.ROUTE_DOCS, swaggerUi.serve, swaggerUi.setup(document));
   return router;
 }

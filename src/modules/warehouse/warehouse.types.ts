@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { HTTP_STATUS } from '../../shared/constants.js';
+import { CONSTANTS } from '../../shared/constants.js';
 
 export const ProductPositionSchema = z.object({
   positionId: z.string().min(1),
@@ -36,6 +36,6 @@ export class WarehouseLookupError extends Error {
   }
 
   get retryable(): boolean {
-    return this.kind === 'network' || (this.kind === 'http' && this.status !== undefined && this.status >= HTTP_STATUS.INTERNAL_SERVER_ERROR);
+    return this.kind === 'network' || (this.kind === 'http' && this.status !== undefined && this.status >= CONSTANTS.HTTP_STATUS_INTERNAL_SERVER_ERROR);
   }
 }

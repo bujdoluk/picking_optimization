@@ -1,7 +1,7 @@
 import type { Redis } from 'ioredis';
 import { LRUCache } from 'lru-cache';
 import type { Logger } from 'pino';
-import { REDIS_CACHE } from '../../shared/constants.js';
+import { CONSTANTS } from '../../shared/constants.js';
 import { LOG_MESSAGES } from '../../shared/messages.js';
 import { ProductPositionsSchema, type ProductPosition } from './warehouse.types.js';
 
@@ -58,7 +58,7 @@ export class RedisPositionsCache implements PositionsCache {
 
   async get(productId: string): Promise<readonly ProductPosition[] | undefined> {
     try {
-      const raw = await this.redis.get(REDIS_CACHE.KEY_PREFIX + productId);
+      const raw = await this.redis.get(CONSTANTS.REDIS_KEY_PREFIX + productId);
       if (raw === null) return undefined;
       const parsed = ProductPositionsSchema.safeParse(JSON.parse(raw));
       return parsed.success ? parsed.data : undefined;
@@ -70,7 +70,7 @@ export class RedisPositionsCache implements PositionsCache {
 
   async set(productId: string, positions: readonly ProductPosition[]): Promise<void> {
     try {
-      await this.redis.set(REDIS_CACHE.KEY_PREFIX + productId, JSON.stringify(positions), 'PX', this.ttlMs);
+      await this.redis.set(CONSTANTS.REDIS_KEY_PREFIX + productId, JSON.stringify(positions), 'PX', this.ttlMs);
     } catch (err) {
       this.logger.debug({ err, productId }, LOG_MESSAGES.redisWriteFailed);
     }

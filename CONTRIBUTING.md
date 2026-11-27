@@ -50,7 +50,11 @@ The code has no comments. Instead:
 
 ### Constants and messages
 
-- Numbers, route paths, HTTP statuses, error codes and reasons go into `src/shared/constants.ts`.
+- Numbers, route paths, HTTP statuses and error codes go into the single `CONSTANTS` object in
+  `src/shared/constants.ts`. It is flat: each key starts with its area (`ROUTE_`, `HTTP_STATUS_`, `ERROR_CODE_`,
+  `WAREHOUSE_`, `REDIS_`, `OPTIMIZER_`, ...), e.g. `CONSTANTS.HTTP_STATUS_BAD_GATEWAY`. The `HttpStatus` and
+  `ErrorCode` types are derived from the `HTTP_STATUS_` and `ERROR_CODE_` keys, so a new key is picked up
+  automatically.
 - Texts go into `src/shared/messages.ts`: `API_MESSAGES` (returned to clients), `ERROR_MESSAGES` (internal errors,
   only logged) and `LOG_MESSAGES` (log lines). Texts with values are functions, e.g.
   `API_MESSAGES.routeNotFound(method, path)`.
@@ -75,7 +79,7 @@ The code has no comments. Instead:
 
 - Every external input is validated with zod: environment, request bodies and upstream responses.
 - Types are inferred from schemas (`z.infer`) instead of being written twice.
-- Errors returned to clients are `AppError`s with a status from `HTTP_STATUS` and a code from `ERROR_CODES`; the
+- Errors returned to clients are `AppError`s with an `HTTP_STATUS_*` status and an `ERROR_CODE_*` code from `CONSTANTS`; the
   compiler rejects anything else.
 
 ### Formatting

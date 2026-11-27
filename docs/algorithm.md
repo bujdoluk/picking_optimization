@@ -24,7 +24,7 @@ products at 1, −2 and 5, nearest-first walks 0 → 1 → −2 → 5 (distance 
   product to another of its positions, reverse a section (2-opt), or move 1–3 stops elsewhere (Or-opt). The best of
   the 32 routes wins.
 
-The service uses the exact algorithm while 2^products × positions² ≤ 10⁸ (`ROUTE_OPTIMIZER.EXACT_WORK_BUDGET`) and
+The service uses the exact algorithm while 2^products × positions² ≤ 10⁸ (`CONSTANTS.OPTIMIZER_EXACT_WORK_BUDGET`) and
 products ≤ 20, otherwise the heuristic. This keeps every request under about 1 s.
 
 ## Comparison

@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { HTTP_STATUS, ROUTES } from '../../shared/constants.js';
+import { CONSTANTS } from '../../shared/constants.js';
 import { errorResponse, registry } from '../../shared/openapi/registry.js';
 import { createOptimizePickingRequestSchema, OptimizePickingResponseSchema } from './picking.schemas.js';
 import type { PickingService } from './picking.service.js';
@@ -8,7 +8,7 @@ export function createPickingRouter(options: { service: PickingService; maxProdu
   const requestSchema = createOptimizePickingRequestSchema(options.maxProducts);
   registry.registerPath({
     method: 'post',
-    path: ROUTES.PICKING_OPTIMIZE,
+    path: CONSTANTS.ROUTE_PICKING_OPTIMIZE,
     tags: ['Picking'],
     summary: 'Optimize the picking route for an order',
     description:
@@ -22,22 +22,22 @@ export function createPickingRouter(options: { service: PickingService; maxProdu
       },
     },
     responses: {
-      [HTTP_STATUS.OK]: {
+      [CONSTANTS.HTTP_STATUS_OK]: {
         description: 'Optimized picking route',
         content: { 'application/json': { schema: OptimizePickingResponseSchema } },
       },
-      [HTTP_STATUS.BAD_REQUEST]: errorResponse('Invalid request (validation error or malformed JSON)'),
-      [HTTP_STATUS.UNPROCESSABLE_CONTENT]: errorResponse('Some products are not found or out of stock (listed in the message)'),
-      [HTTP_STATUS.TOO_MANY_REQUESTS]: errorResponse('Rate limit exceeded (returned by the reverse proxy)'),
-      [HTTP_STATUS.BAD_GATEWAY]: errorResponse('Warehouse API unavailable for at least one ordered product'),
-      [HTTP_STATUS.SERVICE_UNAVAILABLE]: errorResponse('No API instance available (returned by the reverse proxy)'),
-      [HTTP_STATUS.GATEWAY_TIMEOUT]: errorResponse('Warehouse API timed out for every failed lookup'),
+      [CONSTANTS.HTTP_STATUS_BAD_REQUEST]: errorResponse('Invalid request (validation error or malformed JSON)'),
+      [CONSTANTS.HTTP_STATUS_UNPROCESSABLE_CONTENT]: errorResponse('Some products are not found or out of stock (listed in the message)'),
+      [CONSTANTS.HTTP_STATUS_TOO_MANY_REQUESTS]: errorResponse('Rate limit exceeded (returned by the reverse proxy)'),
+      [CONSTANTS.HTTP_STATUS_BAD_GATEWAY]: errorResponse('Warehouse API unavailable for at least one ordered product'),
+      [CONSTANTS.HTTP_STATUS_SERVICE_UNAVAILABLE]: errorResponse('No API instance available (returned by the reverse proxy)'),
+      [CONSTANTS.HTTP_STATUS_GATEWAY_TIMEOUT]: errorResponse('Warehouse API timed out for every failed lookup'),
     },
   });
 
   const router = Router();
 
-  router.post(ROUTES.PICKING_OPTIMIZE, async (req, res) => {
+  router.post(CONSTANTS.ROUTE_PICKING_OPTIMIZE, async (req, res) => {
     const order = requestSchema.parse(req.body);
     res.json(await options.service.optimize(order));
   });

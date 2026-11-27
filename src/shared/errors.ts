@@ -1,5 +1,9 @@
 import { z } from 'zod';
-import { ERROR_CODES, type ErrorCode, type HttpStatus } from './constants.js';
+import { CONSTANTS, type ErrorCode, type HttpStatus } from './constants.js';
+
+const ERROR_CODE_VALUES = Object.entries(CONSTANTS)
+  .filter(([key]) => key.startsWith('ERROR_CODE_'))
+  .map(([, value]) => value) as ErrorCode[];
 
 export class AppError extends Error {
   readonly statusCode: HttpStatus;
@@ -18,7 +22,7 @@ export class AppError extends Error {
 export const ErrorResponseSchema = z
   .object({
     error: z.object({
-      code: z.enum(ERROR_CODES),
+      code: z.enum(ERROR_CODE_VALUES),
       message: z.string(),
       requestId: z.string().optional(),
       details: z.unknown().optional(),

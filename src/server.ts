@@ -2,6 +2,7 @@ import { createServer } from 'node:http';
 import { createApp } from './app.js';
 import { env } from './config/env.js';
 import { createContainer } from './container.js';
+import { CONSTANTS } from './shared/constants.js';
 import { logger } from './shared/logger.js';
 import { LOG_MESSAGES } from './shared/messages.js';
 
@@ -16,14 +17,7 @@ server.on('error', (err) => {
 
 server.listen(env.PORT, env.HOST, () => {
   logger.info({ host: env.HOST, port: env.PORT, env: env.NODE_ENV }, LOG_MESSAGES.serverListening);
-  warnIfRunningWithoutProxy();
 });
-
-function warnIfRunningWithoutProxy(): void {
-  if (env.NODE_ENV === 'production' && env.TRUST_PROXY === false) {
-    logger.warn(LOG_MESSAGES.runningWithoutProxy);
-  }
-}
 
 let shuttingDown = false;
 
@@ -62,9 +56,9 @@ function closeServer(): Promise<void> {
 
 function forceExitAfterTimeout(): void {
   setTimeout(() => {
-    logger.error({ timeoutMs: env.SHUTDOWN_TIMEOUT_MS }, LOG_MESSAGES.shutdownTimedOut);
+    logger.error({ timeoutMs: CONSTANTS.SHUTDOWN_TIMEOUT_MS }, LOG_MESSAGES.shutdownTimedOut);
     process.exit(1);
-  }, env.SHUTDOWN_TIMEOUT_MS).unref();
+  }, CONSTANTS.SHUTDOWN_TIMEOUT_MS).unref();
 }
 
 process.on('SIGTERM', (signal) => void shutdown(signal));

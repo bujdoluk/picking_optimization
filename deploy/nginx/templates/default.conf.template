@@ -25,7 +25,7 @@ server {
     server_tokens off;
     access_log /dev/stdout json_access;
 
-    # Keep in sync with HTTP_SERVER.BODY_LIMIT in src/shared/constants.ts (~10x the largest valid order).
+    # Keep in sync with CONSTANTS.BODY_LIMIT in src/shared/constants.ts (~10x the largest valid order).
     client_max_body_size 100k;
 
     proxy_http_version 1.1;

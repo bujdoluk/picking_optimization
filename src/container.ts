@@ -5,7 +5,7 @@ import { PickingService } from './modules/picking/picking.service.js';
 import { CachingWarehouseClient } from './modules/warehouse/caching-warehouse.client.js';
 import { HttpWarehouseClient } from './modules/warehouse/http-warehouse.client.js';
 import { InMemoryPositionsCache, RedisPositionsCache, type PositionsCache } from './modules/warehouse/positions-cache.js';
-import { REDIS_CACHE } from './shared/constants.js';
+import { CONSTANTS } from './shared/constants.js';
 import { LOG_MESSAGES } from './shared/messages.js';
 
 export interface Container {
@@ -20,8 +20,8 @@ export function createContainer(config: Env, logger: Logger): Container {
     new HttpWarehouseClient({
       baseUrl: config.WAREHOUSE_API_URL,
       apiKey: config.WAREHOUSE_API_KEY,
-      timeoutMs: config.WAREHOUSE_TIMEOUT_MS,
-      maxRetries: config.WAREHOUSE_MAX_RETRIES,
+      timeoutMs: CONSTANTS.WAREHOUSE_TIMEOUT_MS,
+      maxRetries: CONSTANTS.WAREHOUSE_MAX_RETRIES,
       logger: logger.child({ component: 'warehouse-client' }),
     }),
     cache,
@@ -29,7 +29,7 @@ export function createContainer(config: Env, logger: Logger): Container {
 
   const pickingService = new PickingService({
     warehouse,
-    concurrency: config.WAREHOUSE_CONCURRENCY,
+    concurrency: CONSTANTS.WAREHOUSE_CONCURRENCY,
     logger: logger.child({ component: 'picking' }),
   });
 
@@ -51,8 +51,8 @@ function createPositionsCache(config: Env, logger: Logger): PositionsCache | und
     logger.info(LOG_MESSAGES.cacheRedis);
     const redis = new Redis(config.REDIS_URL, {
       enableOfflineQueue: false,
-      maxRetriesPerRequest: REDIS_CACHE.MAX_RETRIES_PER_REQUEST,
-      connectTimeout: REDIS_CACHE.CONNECT_TIMEOUT_MS,
+      maxRetriesPerRequest: CONSTANTS.REDIS_MAX_RETRIES_PER_REQUEST,
+      connectTimeout: CONSTANTS.REDIS_CONNECT_TIMEOUT_MS,
     });
     return new RedisPositionsCache({
       redis,
@@ -64,6 +64,6 @@ function createPositionsCache(config: Env, logger: Logger): PositionsCache | und
   logger.info(LOG_MESSAGES.cacheInMemory);
   return new InMemoryPositionsCache({
     ttlMs: config.WAREHOUSE_CACHE_TTL_MS,
-    maxEntries: config.WAREHOUSE_CACHE_MAX_ENTRIES,
+    maxEntries: CONSTANTS.IN_MEMORY_CACHE_MAX_ENTRIES,
   });
 }

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { PICKING } from '../../shared/constants.js';
+import { CONSTANTS } from '../../shared/constants.js';
 import { API_MESSAGES } from '../../shared/messages.js';
 
 const PointSchema = z
@@ -10,7 +10,7 @@ const PointSchema = z
   })
   .meta({ id: 'Point3D' });
 
-const ProductIdSchema = z.string().trim().min(1).max(PICKING.MAX_PRODUCT_ID_LENGTH);
+const ProductIdSchema = z.string().trim().min(1).max(CONSTANTS.MAX_PRODUCT_ID_LENGTH);
 
 function findDuplicates(ids: readonly string[]): string[] {
   const seen = new Set<string>();

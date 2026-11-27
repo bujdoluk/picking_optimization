@@ -15,7 +15,6 @@ export const API_MESSAGES = Object.freeze({
 
 export const ERROR_MESSAGES = Object.freeze({
   invalidEnvironment: (details: string) => `Invalid environment configuration:\n${details}`,
-  invalidTrustProxy: 'Expected "true", "false" or a non-negative integer',
   warehouseApiKeyRequired: 'WAREHOUSE_API_KEY is required',
   invalidConcurrencyLimit: (limit: number) => `Concurrency limit must be a positive integer, got ${String(limit)}`,
   noCandidateLocations: (productId: string) => `Product ${productId} has no candidate locations`,
@@ -29,7 +28,6 @@ export const ERROR_MESSAGES = Object.freeze({
 export const LOG_MESSAGES = Object.freeze({
   serverError: 'HTTP server error',
   serverListening: 'Server listening',
-  runningWithoutProxy: 'Running in production without a reverse proxy (TRUST_PROXY=false): no rate limiting is applied',
   shuttingDown: 'Shutting down gracefully',
   shutdownTimedOut: 'Graceful shutdown timed out, forcing exit',
   serverCloseFailed: 'Error while closing server',

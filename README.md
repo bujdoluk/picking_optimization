@@ -80,7 +80,7 @@ npm run build && npm start
 
 | Field              | Rules                                                                        |
 | ------------------ | ---------------------------------------------------------------------------- |
-| `products`         | 1–100 product IDs (limit configurable), each a non-empty string ≤ 100 chars, **no duplicates** |
+| `products`         | 1–100 product IDs, each a non-empty string ≤ 100 chars, **no duplicates** |
 | `startingPosition` | `x`, `y`, `z` – finite numbers (`z` is the floor level: 0, 100, 200, …)       |
 | other fields       | rejected, so typos such as `startPosition` are reported instead of ignored   |
 
@@ -191,20 +191,17 @@ any are invalid. `.env` is loaded with Node's built-in `--env-file-if-exists`.
 | ----------------------------- | --------------------------------------------------------- | ------------------------------------------------ |
 | `WAREHOUSE_API_KEY`           | **required**                                              | API key for the warehouse API (`x-api-key`)      |
 | `WAREHOUSE_API_URL`           | `https://api.gymbeam.io/case-study-picking-optimization`  | Warehouse API base URL                           |
-| `WAREHOUSE_TIMEOUT_MS`        | `5000`                                                    | Timeout per upstream call                        |
-| `WAREHOUSE_MAX_RETRIES`       | `2`                                                       | Retries for network errors / 5xx                 |
-| `WAREHOUSE_CONCURRENCY`       | `10`                                                      | Max parallel lookups per order                   |
 | `WAREHOUSE_CACHE_TTL_MS`      | `60000`                                                   | Cache TTL; `0` disables caching                  |
-| `WAREHOUSE_CACHE_MAX_ENTRIES` | `10000`                                                   | Max entries of the in-memory cache               |
 | `REDIS_URL`                   | –                                                         | Use Redis for the cache, e.g. `redis://localhost:6379` |
-| `MAX_PRODUCTS_PER_ORDER`      | `100`                                                     | Max products in one request                      |
 | `NODE_ENV`                    | `development`                                             | `development` \| `production` \| `test`          |
 | `HOST` / `PORT`               | `0.0.0.0` / `3000`                                        | Bind address                                     |
 | `LOG_LEVEL`                   | `info`                                                    | `fatal` … `trace`, or `silent`                   |
 | `CORS_ORIGINS`                | `*`                                                       | `*` or comma-separated allowlist                 |
 | `RATE_LIMIT_PER_MINUTE` / `RATE_LIMIT_BURST` | `100` / `20`                               | Per-IP rate limit, enforced by Nginx (`/health` is exempt) |
-| `TRUST_PROXY`                 | `false`                                                   | `true`/`false` or number of proxy hops           |
-| `SHUTDOWN_TIMEOUT_MS`         | `10000`                                                   | Max time to drain connections on SIGTERM         |
+
+Fixed limits that belong to the design rather than to a deployment live in `src/shared/constants.ts`: max 100
+products per order, warehouse API timeout (5 s), retries (2) and parallel lookups (10), in-memory cache size (10,000
+products) and shutdown timeout (10 s).
 
 ## Project structure
 

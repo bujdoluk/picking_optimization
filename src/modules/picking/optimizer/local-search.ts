@@ -1,4 +1,4 @@
-import { ROUTE_OPTIMIZER } from '../../../shared/constants.js';
+import { CONSTANTS } from '../../../shared/constants.js';
 import {
   alternativePositions,
   distanceBetween,
@@ -7,7 +7,11 @@ import {
   type WarehouseGraph,
 } from './graph.js';
 
-const { EPSILON, MAX_IMPROVEMENT_PASSES, MAX_OR_OPT_SEGMENT } = ROUTE_OPTIMIZER;
+const {
+  OPTIMIZER_EPSILON: EPSILON,
+  OPTIMIZER_MAX_IMPROVEMENT_PASSES: MAX_IMPROVEMENT_PASSES,
+  OPTIMIZER_MAX_OR_OPT_SEGMENT: MAX_OR_OPT_SEGMENT,
+} = CONSTANTS;
 
 interface Insertion {
   slot: number;

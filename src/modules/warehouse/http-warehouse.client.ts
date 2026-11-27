@@ -1,6 +1,6 @@
 import type { Logger } from 'pino';
 import { sleep } from '../../shared/concurrency.js';
-import { HTTP_STATUS, WAREHOUSE_CLIENT } from '../../shared/constants.js';
+import { CONSTANTS } from '../../shared/constants.js';
 import { ERROR_MESSAGES, LOG_MESSAGES } from '../../shared/messages.js';
 import {
   ProductPositionsSchema,
@@ -40,7 +40,7 @@ export class HttpWarehouseClient implements WarehouseClient {
 
   private async fetchPositions(productId: string): Promise<readonly ProductPosition[]> {
     const response = await this.send(productId);
-    if (response.status === HTTP_STATUS.NOT_FOUND) return [];
+    if (response.status === CONSTANTS.HTTP_STATUS_NOT_FOUND) return [];
     if (!response.ok) {
       throw new WarehouseLookupError('http', ERROR_MESSAGES.warehouseHttpError(response.status), {
         status: response.status,
@@ -96,6 +96,6 @@ function isRetryable(err: unknown): err is WarehouseLookupError {
 }
 
 function backoffDelay(attempt: number): number {
-  const baseDelay = WAREHOUSE_CLIENT.RETRY_BASE_DELAY_MS;
-  return baseDelay * WAREHOUSE_CLIENT.RETRY_BACKOFF_FACTOR ** attempt + Math.random() * baseDelay;
+  const baseDelay = CONSTANTS.WAREHOUSE_RETRY_BASE_DELAY_MS;
+  return baseDelay * CONSTANTS.WAREHOUSE_RETRY_BACKOFF_FACTOR ** attempt + Math.random() * baseDelay;
 }

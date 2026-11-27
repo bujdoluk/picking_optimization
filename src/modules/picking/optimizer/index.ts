@@ -1,4 +1,4 @@
-import { ROUTE_OPTIMIZER } from '../../../shared/constants.js';
+import { CONSTANTS } from '../../../shared/constants.js';
 import { ERROR_MESSAGES } from '../../../shared/messages.js';
 import { solveExact } from './exact-solver.js';
 import type { Point3D } from './geometry.js';
@@ -44,7 +44,7 @@ export function optimizePickingRoute(start: Point3D, tasks: readonly PickTask[])
 }
 
 function chooseStrategy(graph: WarehouseGraph): OptimizationStrategy {
-  if (graph.productCount > ROUTE_OPTIMIZER.MAX_EXACT_PRODUCTS) return 'heuristic';
+  if (graph.productCount > CONSTANTS.OPTIMIZER_MAX_EXACT_PRODUCTS) return 'heuristic';
   const exactWork = (1 << graph.productCount) * graph.positionCount * graph.positionCount;
-  return exactWork <= ROUTE_OPTIMIZER.EXACT_WORK_BUDGET ? 'exact' : 'heuristic';
+  return exactWork <= CONSTANTS.OPTIMIZER_EXACT_WORK_BUDGET ? 'exact' : 'heuristic';
 }

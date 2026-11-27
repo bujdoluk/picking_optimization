@@ -1,4 +1,4 @@
-import { ROUTE_OPTIMIZER } from '../../../shared/constants.js';
+import { CONSTANTS } from '../../../shared/constants.js';
 import { calculateDistance, type Point3D } from './geometry.js';
 
 export interface CandidateLocation extends Point3D {
@@ -12,7 +12,7 @@ export interface PickTask {
 
 export type Route = number[];
 
-export const NO_POSITION = ROUTE_OPTIMIZER.NO_POSITION;
+export const NO_POSITION = CONSTANTS.OPTIMIZER_NO_POSITION;
 
 export interface WarehouseGraph {
   productCount: number;

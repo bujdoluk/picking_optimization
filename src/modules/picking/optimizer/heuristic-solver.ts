@@ -1,4 +1,4 @@
-import { ROUTE_OPTIMIZER } from '../../../shared/constants.js';
+import { CONSTANTS } from '../../../shared/constants.js';
 import { distanceBetween, NO_POSITION, routeLength, type Route, type WarehouseGraph } from './graph.js';
 import { improveRoute } from './local-search.js';
 
@@ -6,12 +6,12 @@ export function solveHeuristic(graph: WarehouseGraph): Route {
   let bestRoute: Route = [];
   let bestLength = Infinity;
 
-  for (const firstStop of spreadFirstStops(graph, ROUTE_OPTIMIZER.HEURISTIC_STARTS)) {
+  for (const firstStop of spreadFirstStops(graph, CONSTANTS.OPTIMIZER_HEURISTIC_STARTS)) {
     const route = nearestNeighbourRoute(graph, firstStop);
     improveRoute(graph, route);
 
     const length = routeLength(graph, route);
-    if (length < bestLength - ROUTE_OPTIMIZER.EPSILON) {
+    if (length < bestLength - CONSTANTS.OPTIMIZER_EPSILON) {
       bestRoute = route;
       bestLength = length;
     }

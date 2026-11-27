@@ -1,6 +1,6 @@
 import type { ErrorRequestHandler, RequestHandler } from 'express';
 import { ZodError, z } from 'zod';
-import { ERROR_CODES, HTTP_STATUS } from '../constants.js';
+import { CONSTANTS } from '../constants.js';
 import { AppError, type ErrorResponse } from '../errors.js';
 import { API_MESSAGES, LOG_MESSAGES } from '../messages.js';
 
@@ -17,7 +17,11 @@ interface ErrorResult {
 }
 
 export const notFoundHandler: RequestHandler = (req, _res, next) => {
-  next(new AppError(HTTP_STATUS.NOT_FOUND, ERROR_CODES.NOT_FOUND, API_MESSAGES.routeNotFound(req.method, req.path)));
+  next(new AppError(
+    CONSTANTS.HTTP_STATUS_NOT_FOUND,
+    CONSTANTS.ERROR_CODE_NOT_FOUND,
+    API_MESSAGES.routeNotFound(req.method, req.path),
+  ));
 };
 
 export const errorHandler: ErrorRequestHandler = (err: unknown, req, res, next) => {
@@ -27,7 +31,7 @@ export const errorHandler: ErrorRequestHandler = (err: unknown, req, res, next) 
   }
 
   const { status, body } = toErrorResult(err);
-  if (status >= HTTP_STATUS.INTERNAL_SERVER_ERROR) {
+  if (status >= CONSTANTS.HTTP_STATUS_INTERNAL_SERVER_ERROR) {
     req.log.error({ err }, LOG_MESSAGES.unhandledError);
   }
 
@@ -43,9 +47,9 @@ function toErrorResult(err: unknown): ErrorResult {
 
   if (err instanceof ZodError) {
     return {
-      status: HTTP_STATUS.BAD_REQUEST,
+      status: CONSTANTS.HTTP_STATUS_BAD_REQUEST,
       body: {
-        code: ERROR_CODES.VALIDATION_ERROR,
+        code: CONSTANTS.ERROR_CODE_VALIDATION_ERROR,
         message: API_MESSAGES.validationFailed,
         details: z.treeifyError(err),
       },
@@ -56,19 +60,19 @@ function toErrorResult(err: unknown): ErrorResult {
     return {
       status: err.status,
       body: {
-        code: err.type === 'entity.parse.failed' ? ERROR_CODES.INVALID_JSON : ERROR_CODES.BAD_REQUEST,
+        code: err.type === 'entity.parse.failed' ? CONSTANTS.ERROR_CODE_INVALID_JSON : CONSTANTS.ERROR_CODE_BAD_REQUEST,
         message: err.expose !== false && typeof err.message === 'string' ? err.message : API_MESSAGES.badRequest,
       },
     };
   }
 
   return {
-    status: HTTP_STATUS.INTERNAL_SERVER_ERROR,
-    body: { code: ERROR_CODES.INTERNAL_SERVER_ERROR, message: API_MESSAGES.internalServerError },
+    status: CONSTANTS.HTTP_STATUS_INTERNAL_SERVER_ERROR,
+    body: { code: CONSTANTS.ERROR_CODE_INTERNAL_SERVER_ERROR, message: API_MESSAGES.internalServerError },
   };
 }
 
 function isClientHttpError(err: unknown): err is ClientHttpError {
   if (typeof err !== 'object' || err === null || !('status' in err) || typeof err.status !== 'number') return false;
-  return err.status >= HTTP_STATUS.BAD_REQUEST && err.status < HTTP_STATUS.INTERNAL_SERVER_ERROR;
+  return err.status >= CONSTANTS.HTTP_STATUS_BAD_REQUEST && err.status < CONSTANTS.HTTP_STATUS_INTERNAL_SERVER_ERROR;
 }

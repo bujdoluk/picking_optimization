@@ -6,7 +6,7 @@ import type { Env } from './config/env.js';
 import { healthRouter } from './modules/health/health.routes.js';
 import { createPickingRouter } from './modules/picking/picking.routes.js';
 import type { PickingService } from './modules/picking/picking.service.js';
-import { HTTP_SERVER } from './shared/constants.js';
+import { CONSTANTS } from './shared/constants.js';
 import { errorHandler, notFoundHandler } from './shared/middleware/error-handler.js';
 import { createRequestLogger } from './shared/middleware/request-logger.js';
 import { createDocsRouter } from './shared/openapi/docs.routes.js';
@@ -21,15 +21,14 @@ export function createApp({ pickingService, config, logger }: AppDependencies): 
   const app = express();
 
   app.disable('x-powered-by');
-  app.set('trust proxy', config.TRUST_PROXY);
 
   app.use(createRequestLogger(logger));
   app.use(helmet());
   app.use(cors({ origin: config.CORS_ORIGINS }));
-  app.use(express.json({ limit: HTTP_SERVER.BODY_LIMIT }));
+  app.use(express.json({ limit: CONSTANTS.BODY_LIMIT }));
 
   app.use(healthRouter);
-  app.use(createPickingRouter({ service: pickingService, maxProducts: config.MAX_PRODUCTS_PER_ORDER }));
+  app.use(createPickingRouter({ service: pickingService, maxProducts: CONSTANTS.MAX_PRODUCTS_PER_ORDER }));
   app.use(createDocsRouter());
 
   app.use(notFoundHandler);

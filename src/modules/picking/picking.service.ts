@@ -1,6 +1,6 @@
 import type { Logger } from 'pino';
 import { mapWithConcurrency } from '../../shared/concurrency.js';
-import { ERROR_CODES, HTTP_STATUS } from '../../shared/constants.js';
+import { CONSTANTS } from '../../shared/constants.js';
 import { AppError } from '../../shared/errors.js';
 import { API_MESSAGES, LOG_MESSAGES } from '../../shared/messages.js';
 import { WarehouseLookupError, type ProductPosition, type WarehouseClient } from '../warehouse/warehouse.types.js';
@@ -75,13 +75,21 @@ function toPickTasks(lookups: readonly Lookup[]): PickTask[] {
 
   if (failures.length > 0) {
     throw failures.every(isTimeout)
-      ? new AppError(HTTP_STATUS.GATEWAY_TIMEOUT, ERROR_CODES.WAREHOUSE_TIMEOUT, API_MESSAGES.warehouseTimeout)
-      : new AppError(HTTP_STATUS.BAD_GATEWAY, ERROR_CODES.WAREHOUSE_UNAVAILABLE, API_MESSAGES.warehouseUnavailable);
+      ? new AppError(
+          CONSTANTS.HTTP_STATUS_GATEWAY_TIMEOUT,
+          CONSTANTS.ERROR_CODE_WAREHOUSE_TIMEOUT,
+          API_MESSAGES.warehouseTimeout,
+        )
+      : new AppError(
+          CONSTANTS.HTTP_STATUS_BAD_GATEWAY,
+          CONSTANTS.ERROR_CODE_WAREHOUSE_UNAVAILABLE,
+          API_MESSAGES.warehouseUnavailable,
+        );
   }
   if (problems.length > 0) {
     throw new AppError(
-      HTTP_STATUS.UNPROCESSABLE_CONTENT,
-      ERROR_CODES.PRODUCTS_UNAVAILABLE,
+      CONSTANTS.HTTP_STATUS_UNPROCESSABLE_CONTENT,
+      CONSTANTS.ERROR_CODE_PRODUCTS_UNAVAILABLE,
       API_MESSAGES.productsUnavailable(problems),
     );
   }
