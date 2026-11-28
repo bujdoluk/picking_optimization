@@ -9,6 +9,12 @@ coverage
 *.log
 Dockerfile
 docker-compose.yml
-README.md
+*.md
+docs
+deploy
+eslint.config.js
+vitest.config.ts
+.vscode
+.idea
 tests
 **/*.test.ts
