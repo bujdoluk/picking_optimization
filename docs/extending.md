@@ -14,4 +14,5 @@ Where to make the most likely changes. After any change run `npm run lint`, `npm
 | Request body size limit | `CONSTANTS.BODY_LIMIT` in `src/shared/constants.ts` and `client_max_body_size` in `deploy/nginx/templates/default.conf.template`. Keep both equal, about 10× the largest valid order (`MAX_PRODUCTS_PER_ORDER` × `MAX_PRODUCT_ID_LENGTH`). |
 | Warehouse call limits | `CONSTANTS` in `src/shared/constants.ts`: `WAREHOUSE_CONCURRENCY` (calls in flight), `WAREHOUSE_TIMEOUT_MS`, `WAREHOUSE_MAX_RETRIES` and the `WAREHOUSE_RETRY_*` delays. `tests/picking.test.ts` checks the limit and the 429 retry. |
 | New validation rule | `OptimizePickingRequestSchema` in `src/modules/picking/picking.schemas.ts`, plus a rejected and an accepted case in `tests/validation.test.ts`. |
+| Proxy keep-alive | Nginx reuses connections to the API (`keepalive` in `deploy/nginx/templates/default.conf.template`, idle up to 60 s). `CONSTANTS.SERVER_KEEP_ALIVE_TIMEOUT_MS` must stay longer than that, so Node never closes a connection Nginx is about to reuse. |
 | Rate limits | `RATE_LIMIT_PER_MINUTE` and `RATE_LIMIT_BURST` in `.env` (applied by Nginx). |

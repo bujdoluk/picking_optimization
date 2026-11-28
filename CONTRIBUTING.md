@@ -31,6 +31,10 @@ npm run dev
 3. `npm test`
 4. Update `docs/` if behaviour, configuration or structure changed
 
+CI (`.github/workflows/ci.yml`) runs the same checks plus `npm run build`, then starts the Docker Compose stack
+and smoke-tests it through Nginx: health, a 400 from the API and a 429 from the rate limit. It never calls the
+warehouse API.
+
 Commit messages follow [Conventional Commits](https://www.conventionalcommits.org): `feat:`, `fix:`, `refactor:`,
 `docs:`, `chore:`.
 
@@ -80,13 +84,16 @@ The code has no comments, with one exception (below). Instead:
 
 - Every external input is validated with zod: environment, request bodies and upstream responses.
 - Types are inferred from schemas (`z.infer`) instead of being written twice.
-- Errors returned to clients are `AppError`s with an `HTTP_STATUS_*` status and an `ERROR_CODE_*` code from `CONSTANTS`; the
-  compiler rejects anything else.
+- Exported functions declare their return type (ESLint `explicit-module-boundary-types`). Prefer type guards to
+  `as` casts.
+- Errors returned to clients are `AppError`s with an `HTTP_STATUS_*` status and an `ERROR_CODE_*` code from
+  `CONSTANTS`; the compiler rejects anything else.
 
 ### Formatting
 
 - ESLint formats the code (no Prettier): 2-space indent, single quotes, semicolons, max line length 120.
-- Line endings are **CRLF** (enforced by ESLint, `.editorconfig` and `.gitattributes`). `*.sh` files stay LF.
+- Line endings are **CRLF** (enforced by ESLint, `.editorconfig` and `.gitattributes`). Files in
+  `deploy/nginx/` and `*.sh` files stay LF, because they run in Linux containers.
 
 ## Tests
 
@@ -113,7 +120,7 @@ avoid reading arrays out of bounds (`route[-1]`), which makes V8 deoptimize.
 | File | Contents |
 | --- | --- |
 | `README.md` | What the service does, quick start, API summary |
-| `docs/architecture.md` | Request flow and technologies |
+| `docs/architecture.md` | Request flow, components and technologies |
 | `docs/algorithm.md` | How the route is optimized and how the two algorithms compare |
 | `docs/extending.md` | Where to make the most likely changes |
 | `deploy/nginx/templates/default.conf.template` | Reverse proxy config |

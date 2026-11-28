@@ -10,34 +10,50 @@ sequenceDiagram
     participant R as Picking router
     participant S as PickingService
     participant W as CachingWarehouseClient
-    participant K as Cache (in-memory LRU)
+    participant H as HttpWarehouseClient
     participant G as GymBeam API
     participant O as Optimizer
 
     C->>M: POST /picking/optimize (JSON) via Nginx
     M->>M: Nginx: rate limit, body size, request ID
-    M->>M: App: security headers, CORS, JSON body
+    M->>M: App: request log, security headers, CORS, JSON body (100 KB)
     M->>R: request
     R->>R: validate body with zod (400 on failure)
     R->>S: optimize(order)
-    par one lookup per product, max 20 at a time across all requests
+    par one lookup per product, all at once
         S->>W: getProductPositions(productId)
-        W->>K: get(productId)
-        alt cache hit
-            K-->>W: positions
-        else cache miss
-            W->>G: GET /products/{id}/positions (x-api-key, 5 s timeout, retry on 5xx / 429)
-            G-->>W: positions JSON
-            W->>K: set(productId, positions)
+        alt in the in-memory LRU cache (60 s)
+            W-->>S: positions
+        else already being fetched for another request
+            W-->>S: shares that lookup
+        else not cached
+            W->>H: getProductPositions(productId)
+            H->>G: GET /products/{id}/positions (x-api-key, 5 s timeout, max 20 calls at once)
+            G-->>H: positions JSON (retried on network error, 5xx, 429)
+            H-->>W: positions validated with zod
+            W-->>S: positions (cached, errors are not)
         end
-        W-->>S: positions
     end
-    S->>S: check: every product in stock, else 422 / 502 / 504
+    S->>S: keep in-stock positions of the requested product, else 422 / 502 / 504
     S->>O: optimizePickingRoute(start, tasks)
-    O-->>S: stops + distance
-    S-->>R: { distance, pickingOrder }
+    O-->>S: stops + distance (exact or heuristic)
+    S-->>R: { distance (2 decimals), pickingOrder }
     R-->>C: 200 JSON
 ```
+
+## Components
+
+| Component | File | Job |
+| --- | --- | --- |
+| Startup | `src/server.ts` | Starts the HTTP server, keep-alive timeouts, graceful shutdown |
+| Wiring | `src/container.ts` | Creates the warehouse clients and `PickingService` from `Env` |
+| Express app | `src/app.ts` | Middleware, routers, browser page from `public/`, 404 and error handlers |
+| Picking endpoint | `src/modules/picking/picking.routes.ts`, `picking.schemas.ts` | Request validation, OpenAPI registration |
+| Picking service | `src/modules/picking/picking.service.ts` | Looks up positions, turns failures into 422 / 502 / 504, runs the optimizer |
+| Optimizer | `src/modules/picking/optimizer/` | Chooses positions and order ([algorithm.md](algorithm.md)) |
+| Warehouse clients | `src/modules/warehouse/` | `HttpWarehouseClient` (fetch, timeout, retries, limit) wrapped by `CachingWarehouseClient` (cache, shared lookups) |
+| Shared | `src/shared/` | `CONSTANTS`, messages, `AppError`, concurrency limiter, logger, middleware, OpenAPI docs |
+| Reverse proxy | `deploy/nginx/templates/default.conf.template` | Rate limit, body size, request ID, JSON error pages (Docker only) |
 
 ## Technologies
 

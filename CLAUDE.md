@@ -18,9 +18,10 @@ After every change run `npm run lint`, `npm run typecheck` and `npm test`.
 
 ## Rules
 
-- The success response is exactly `{ distance, pickingOrder }`. Never add fields.
-- A product that is not found or out of stock rejects the order with 422 `PRODUCTS_UNAVAILABLE`. A failed
-  warehouse lookup returns 502/504 and takes precedence over 422.
+- The success response is exactly `{ distance, pickingOrder }`, with `distance` rounded to 2 decimals. Never add
+  fields.
+- A product that is not found (no positions returned) or out of stock rejects the order with 422
+  `PRODUCTS_UNAVAILABLE`. A failed warehouse lookup, including a 404, returns 502/504 and takes precedence over 422.
 - A request must finish within about 1 s. The exact solver runs only within `CONSTANTS.OPTIMIZER_EXACT_WORK_BUDGET`,
   the heuristic otherwise. Measure timings and route lengths after any change in `src/modules/picking/optimizer/`.
 - Warehouse calls are limited to `CONSTANTS.WAREHOUSE_CONCURRENCY` at once and retried on network errors, 5xx and

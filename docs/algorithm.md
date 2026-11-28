@@ -31,13 +31,15 @@ products ≤ 20, otherwise the heuristic. This keeps every request under about 1
 
 | | Exact | Heuristic |
 | --- | --- | --- |
-| Result | Always the shortest route | Near-optimal: matched the shortest route in 98 % of test orders |
+| Result | Always the shortest route | Near-optimal: matched the shortest route in 98 % of test orders, at most about 5 % longer |
+| Measured time | Up to about 0.35 s at the work budget | 100 products: about 0.25 s (4 positions each) to 0.6 s (8 each) |
 | Time complexity | O(2ⁿ · P²) | O(n³ + n · P) per start and improvement pass |
 | Memory | O(2ⁿ · P) | O(P²) |
 | Used for | Up to 14–18 products (18 with 1 position per product, 14 with 4) | Larger orders, up to 100 products |
 | Weak point | Time doubles with every extra product | No guarantee of the shortest route |
 
-n = products in the order, P = candidate positions in total.
+n = products in the order, P = candidate positions in total. Times are from a typical laptop and only show the order
+of magnitude.
 
 Up to 9 products the exact algorithm is both faster and optimal. From 10 products the heuristic is faster, but the
 exact algorithm is still used as long as it fits the time budget, because route length matters more than
