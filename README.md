@@ -10,14 +10,19 @@ Built with Node.js 24, TypeScript and Express 5.
 
 Requires **Node.js 24+** and npm.
 
+> [!IMPORTANT]
+> **Using VS Code?** Open `picking-optimization.code-workspace` (**File → Open Workspace from File…**), not just the
+> folder, and install the recommended extensions it offers. Only the workspace applies the project settings: CRLF,
+> ESLint fixes on save, no Prettier and the project's TypeScript version.
+
 ```bash
 npm install
 cp .env.example .env    # set WAREHOUSE_API_KEY
 npm run dev
 ```
 
-- **http://localhost:3000**: page that optimizes a demo order on load; enter your own products to try others
-- **http://localhost:3000/docs**: interactive API docs (Swagger UI)
+- **<http://localhost:3000>**: page that optimizes a demo order on load; enter your own products to try others
+- **<http://localhost:3000/docs>**: interactive API docs (Swagger UI)
 
 With Docker (Nginx in front of the API, on the same port 3000):
 
@@ -123,7 +128,7 @@ Fixed limits (max products, coordinate range, timeouts, retries, cache size) are
 
 CI (GitHub Actions) runs lint, typecheck, tests and build, then starts the Docker stack and smoke-tests it.
 
-```
+```text
 src/
   server.ts, app.ts, container.ts   # startup, Express app, wiring
   config/env.ts                     # validated environment
@@ -135,6 +140,7 @@ public/                             # browser page
 tests/                              # optimizer, validation, endpoint and middleware tests
 deploy/nginx/                       # reverse proxy config (Docker)
 docs/                               # architecture, algorithm, extending
+picking-optimization.code-workspace # VS Code settings and recommended extensions
 ```
 
 More: [docs/architecture.md](docs/architecture.md) (request flow, components, technologies),

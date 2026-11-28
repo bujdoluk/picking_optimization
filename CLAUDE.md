@@ -12,7 +12,7 @@ Conventions and workflow: @CONTRIBUTING.md
 - `npm run typecheck`
 - `npm test` (all tests, no network) / `npx vitest run tests/<file>` (one file)
 - `npm run build`
-- `docker compose up --build`: Nginx + API on http://localhost:3000
+- `docker compose up --build`: Nginx + API on <http://localhost:3000>
 
 After every change run `npm run lint`, `npm run typecheck` and `npm test`.
 

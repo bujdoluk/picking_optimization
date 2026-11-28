@@ -7,5 +7,4 @@ coverage/
 !.env.example
 .DS_Store
 .idea/
-.vscode/*
-!.vscode/extensions.json
+.vscode/

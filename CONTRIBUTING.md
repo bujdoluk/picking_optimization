@@ -14,6 +14,10 @@ cp .env.example .env    # set WAREHOUSE_API_KEY
 npm run dev
 ```
 
+In VS Code, always open `picking-optimization.code-workspace`, not just the folder, and install the recommended
+extensions it offers. Its settings match the conventions below: CRLF, 2 spaces, the 120 character ruler, ESLint fixes
+on save and the TypeScript version from `node_modules`.
+
 ## Scripts
 
 | Script | Purpose |

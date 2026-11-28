@@ -1,0 +1,77 @@
+{
+  "folders": [
+    { "name": "picking-optimization", "path": "." }
+  ],
+  "settings": {
+    "files.eol": "\r\n",
+    "files.insertFinalNewline": true,
+    "files.trimTrailingWhitespace": true,
+    "files.associations": {
+      "*.conf.template": "nginx",
+      ".env.example": "dotenv"
+    },
+    "files.exclude": {
+      "dist": true,
+      "coverage": true
+    },
+    "search.exclude": {
+      "node_modules": true,
+      "dist": true,
+      "coverage": true,
+      "package-lock.json": true
+    },
+
+    "editor.tabSize": 2,
+    "editor.insertSpaces": true,
+    "editor.rulers": [120],
+    "editor.formatOnSave": false,
+    "editor.defaultFormatter": "dbaeumer.vscode-eslint",
+    "editor.codeActionsOnSave": {
+      "source.fixAll.eslint": "explicit"
+    },
+    "eslint.validate": ["javascript", "typescript"],
+    "prettier.enable": false,
+
+    "js/ts.tsdk.path": "node_modules/typescript/lib",
+    "js/ts.tsdk.promptToUseWorkspaceVersion": true,
+    "js/ts.preferences.importModuleSpecifierEnding": "js",
+    "js/ts.preferences.quoteStyle": "single",
+
+    "[markdown]": {
+      "editor.defaultFormatter": null,
+      "files.trimTrailingWhitespace": false
+    },
+    "[json][jsonc]": {
+      "editor.defaultFormatter": "vscode.json-language-features"
+    },
+    "[yaml][dockercompose]": {
+      "editor.defaultFormatter": "redhat.vscode-yaml"
+    },
+
+    "markdownlint.config": {
+      "MD013": { "line_length": 120, "tables": false, "code_blocks": false }
+    }
+  },
+  "extensions": {
+    "recommendations": [
+      "dbaeumer.vscode-eslint",
+      "vitest.explorer",
+      "yoavbls.pretty-ts-errors",
+      "editorconfig.editorconfig",
+      "ms-azuretools.vscode-containers",
+      "docker.docker",
+      "redhat.vscode-yaml",
+      "ahmadalli.vscode-nginx-conf",
+      "github.vscode-github-actions",
+      "davidanson.vscode-markdownlint",
+      "bierner.markdown-mermaid",
+      "mikestead.dotenv",
+      "vivaxy.vscode-conventional-commits",
+      "anthropic.claude-code"
+    ],
+    "unwantedRecommendations": [
+      "esbenp.prettier-vscode",
+      "rvest.vs-code-prettier-eslint"
+    ]
+  }
+}
