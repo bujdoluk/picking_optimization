@@ -25,6 +25,7 @@ registry.registerPath({
       content: { 'application/json': { schema: OptimizePickingResponseSchema } },
     },
     [CONSTANTS.HTTP_STATUS_BAD_REQUEST]: errorResponse('Invalid request (validation error or malformed JSON)'),
+    [CONSTANTS.HTTP_STATUS_PAYLOAD_TOO_LARGE]: errorResponse('Request body larger than 100 KB'),
     [CONSTANTS.HTTP_STATUS_UNPROCESSABLE_CONTENT]: errorResponse('Some products are not found or out of stock (listed in the message)'),
     [CONSTANTS.HTTP_STATUS_TOO_MANY_REQUESTS]: errorResponse('Rate limit exceeded (returned by the reverse proxy)'),
     [CONSTANTS.HTTP_STATUS_BAD_GATEWAY]: errorResponse('Warehouse API unavailable for at least one ordered product'),

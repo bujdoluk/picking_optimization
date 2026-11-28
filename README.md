@@ -64,7 +64,7 @@ validation errors:
 | --- | --- | --- |
 | 400 | `VALIDATION_ERROR` / `INVALID_JSON` | Invalid request body |
 | 404 | `NOT_FOUND` | Unknown route |
-| 413 | `BAD_REQUEST` | Request body larger than 100 KB |
+| 413 | `PAYLOAD_TOO_LARGE` | Request body larger than 100 KB |
 | 422 | `PRODUCTS_UNAVAILABLE` | A product is not found or out of stock; the message lists them |
 | 429 | `TOO_MANY_REQUESTS` | Rate limit exceeded (Nginx) |
 | 500 | `INTERNAL_SERVER_ERROR` | Unexpected error in the service |

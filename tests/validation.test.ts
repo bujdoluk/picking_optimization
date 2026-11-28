@@ -87,13 +87,15 @@ describe('request validation for POST /picking/optimize', () => {
     expect(Number.isFinite(OptimizePickingResponseSchema.parse(res.body).distance)).toBe(true);
   });
 
-  it('rejects a body larger than the limit with 413', async () => {
+  it('rejects a body larger than the limit with 413 PAYLOAD_TOO_LARGE', async () => {
     const body = JSON.stringify({ products: ['x'.repeat(120_000)], startingPosition });
 
-    await request(createTestApp())
+    const res = await request(createTestApp())
       .post('/picking/optimize')
       .set('content-type', 'application/json')
       .send(body)
       .expect(413);
+
+    expect(ErrorResponseSchema.parse(res.body).error.code).toBe('PAYLOAD_TOO_LARGE');
   });
 });

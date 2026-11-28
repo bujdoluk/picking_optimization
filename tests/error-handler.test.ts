@@ -23,10 +23,16 @@ async function errorBody(error: unknown, expectedStatus: number): Promise<ErrorR
 
 describe('error handler: client HTTP errors', () => {
   it('passes through a string message of an exposed 4xx error', async () => {
-    const body = await errorBody({ status: 413, message: 'request entity too large', expose: true }, 413);
+    const body = await errorBody({ status: 415, message: 'unsupported charset', expose: true }, 415);
 
     expect(body.code).toBe('BAD_REQUEST');
-    expect(body.message).toBe('request entity too large');
+    expect(body.message).toBe('unsupported charset');
+  });
+
+  it('maps body-parser size errors to PAYLOAD_TOO_LARGE and keeps the 413 status', async () => {
+    const body = await errorBody({ status: 413, message: 'request entity too large', type: 'entity.too.large' }, 413);
+
+    expect(body.code).toBe('PAYLOAD_TOO_LARGE');
   });
 
   it('falls back to the generic message when the message is not a string', async () => {

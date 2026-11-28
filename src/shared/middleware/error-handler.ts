@@ -1,6 +1,6 @@
 import type { ErrorRequestHandler, RequestHandler } from 'express';
 import { ZodError, z } from 'zod';
-import { CONSTANTS } from '../constants.js';
+import { CONSTANTS, type ErrorCode } from '../constants.js';
 import { AppError, type ErrorResponse } from '../errors.js';
 import { API_MESSAGES, LOG_MESSAGES } from '../messages.js';
 
@@ -60,7 +60,7 @@ function toErrorResult(err: unknown): ErrorResult {
     return {
       status: err.status,
       body: {
-        code: err.type === 'entity.parse.failed' ? CONSTANTS.ERROR_CODE_INVALID_JSON : CONSTANTS.ERROR_CODE_BAD_REQUEST,
+        code: toClientErrorCode(err.type),
         message: err.expose !== false && typeof err.message === 'string' ? err.message : API_MESSAGES.badRequest,
       },
     };
@@ -70,6 +70,12 @@ function toErrorResult(err: unknown): ErrorResult {
     status: CONSTANTS.HTTP_STATUS_INTERNAL_SERVER_ERROR,
     body: { code: CONSTANTS.ERROR_CODE_INTERNAL_SERVER_ERROR, message: API_MESSAGES.internalServerError },
   };
+}
+
+function toClientErrorCode(type: unknown): ErrorCode {
+  if (type === 'entity.parse.failed') return CONSTANTS.ERROR_CODE_INVALID_JSON;
+  if (type === 'entity.too.large') return CONSTANTS.ERROR_CODE_PAYLOAD_TOO_LARGE;
+  return CONSTANTS.ERROR_CODE_BAD_REQUEST;
 }
 
 function isClientHttpError(err: unknown): err is ClientHttpError {

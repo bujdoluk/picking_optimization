@@ -52,7 +52,7 @@ server {
 
     location @payload_too_large {
         default_type application/json;
-        return 413 '{"error":{"code":"BAD_REQUEST","message":"Request body too large","requestId":"$request_id_header"}}';
+        return 413 '{"error":{"code":"PAYLOAD_TOO_LARGE","message":"Request body too large","requestId":"$request_id_header"}}';
     }
 
     location @rate_limited {
